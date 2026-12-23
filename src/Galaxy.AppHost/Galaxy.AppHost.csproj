@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>Galaxy-AppHost-Local-Development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.6.5" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Galaxy.LocationApi\Galaxy.LocationApi.csproj" />
+    <ProjectReference Include="..\Galaxy.BookingApi\Galaxy.BookingApi.csproj" />
+    <ProjectReference Include="..\Galaxy.ShowtimeApi\Galaxy.ShowtimeApi.csproj" />
+    <ProjectReference Include="..\Galaxy.CustomerApi\Galaxy.CustomerApi.csproj" />
+    <ProjectReference Include="..\Galaxy.LocalGateway\Galaxy.LocalGateway.csproj" />
+  </ItemGroup>
+</Project>

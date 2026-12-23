@@ -1,0 +1,65 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Galaxy.BookingApi.Data;
+
+public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbContext(options)
+{
+    public const string Schema = "booking";
+
+    public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<ShowtimeSeatBooking> ShowtimeSeatBookings => Set<ShowtimeSeatBooking>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.ToTable("Bookings", Schema);
+            entity.HasKey(e => e.BookingId);
+            entity.Property(e => e.BookingReference).HasColumnType("char(8)").IsUnicode(false).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.TotalAmount).HasColumnType("decimal(8,2)").HasDefaultValue(0.00m);
+            entity.Property(e => e.ExpiresAt).HasColumnType("datetime2(0)");
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
+            entity.HasIndex(e => e.BookingReference).IsUnique().HasDatabaseName("UQ_Bookings_Reference");
+            entity.HasIndex(e => e.UserId).HasDatabaseName("IX_Bookings_UserId");
+            entity.HasIndex(e => e.ShowtimeId).HasDatabaseName("IX_Bookings_ShowtimeId");
+        });
+        modelBuilder.Entity<ShowtimeSeatBooking>(entity =>
+        {
+            entity.ToTable("ShowtimeSeatBookings", Schema);
+            entity.HasKey(e => new { e.ShowtimeId, e.SeatId }).HasName("PK_ShowtimeSeatBookings");
+            entity.Property(e => e.SeatId).HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.PricePaid).HasColumnType("decimal(6,2)").IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.HasIndex(e => e.BookingId).HasDatabaseName("IX_SeatBookings_BookingId");
+            entity.HasOne(e => e.Booking).WithMany(b => b.SeatBookings).HasForeignKey(e => e.BookingId)
+                .HasConstraintName("FK_SeatBookings_Bookings").OnDelete(DeleteBehavior.ClientCascade);
+        });
+    }
+}
+
+public sealed class Booking
+{
+    public int BookingId { get; set; }
+    public string BookingReference { get; set; } = string.Empty;
+    public int UserId { get; set; }
+    public int ShowtimeId { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public decimal TotalAmount { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public ICollection<ShowtimeSeatBooking> SeatBookings { get; set; } = [];
+}
+
+public sealed class ShowtimeSeatBooking
+{
+    public int ShowtimeId { get; set; }
+    public string SeatId { get; set; } = string.Empty;
+    public int BookingId { get; set; }
+    public string TicketCategory { get; set; } = string.Empty;
+    public decimal PricePaid { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public Booking Booking { get; set; } = null!;
+}

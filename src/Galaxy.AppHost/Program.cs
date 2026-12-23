@@ -1,0 +1,34 @@
+var builder = DistributedApplication.CreateBuilder(args);
+
+var locationDatabase = builder.AddConnectionString("GalaxyLocation");
+var bookingDatabase = builder.AddConnectionString("GalaxyBooking");
+var showtimeDatabase = builder.AddConnectionString("GalaxyShowtime");
+var customerDatabase = builder.AddConnectionString("GalaxyCustomer");
+
+var location = builder.AddProject<Projects.Galaxy_LocationApi>("location-api")
+    .WithReference(locationDatabase, connectionName: "Galaxy");
+var booking = builder.AddProject<Projects.Galaxy_BookingApi>("booking-api")
+    .WithReference(bookingDatabase, connectionName: "Galaxy");
+var showtime = builder.AddProject<Projects.Galaxy_ShowtimeApi>("showtime-api")
+    .WithReference(showtimeDatabase, connectionName: "Galaxy");
+var customer = builder.AddProject<Projects.Galaxy_CustomerApi>("customer-api")
+    .WithReference(customerDatabase, connectionName: "Galaxy");
+
+var bff = builder.AddJavaScriptApp("bff", "../../apps/bff")
+    .WithHttpEndpoint(env: "PORT")
+    .WithEnvironment("LOCATION_API_URL", location.GetEndpoint("http"))
+    .WithEnvironment("BOOKING_API_URL", booking.GetEndpoint("http"))
+    .WithEnvironment("SHOWTIME_API_URL", showtime.GetEndpoint("http"))
+    .WithEnvironment("CUSTOMER_API_URL", customer.GetEndpoint("http"))
+    .WaitFor(location).WaitFor(booking).WaitFor(showtime).WaitFor(customer);
+
+var gateway = builder.AddProject<Projects.Galaxy_LocalGateway>("gateway")
+    .WithEnvironment("BFF_URL", bff.GetEndpoint("http"))
+    .WaitFor(bff);
+
+builder.AddViteApp("frontend", "../../apps/frontend")
+    .WithEnvironment("GATEWAY_URL", gateway.GetEndpoint("http"))
+    .WaitFor(gateway)
+    .WithExternalHttpEndpoints();
+
+builder.Build().Run();
