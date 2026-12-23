@@ -13,7 +13,10 @@ export default defineConfig({
   plugins: [structureTool(), visionTool()],
 
   document: {
-    singletons: [defineSingleton({documentId: 'homePage', schemaType: 'homePage'})],
+    singletons: [
+      defineSingleton({documentId: 'homePage', schemaType: 'homePage'}),
+      defineSingleton({documentId: 'footer', schemaType: 'footer'}),
+    ],
   },
 
   schema: {

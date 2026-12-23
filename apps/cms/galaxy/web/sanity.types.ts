@@ -15,6 +15,15 @@
 export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: schema.json
+export type Footer = {
+  _id: string;
+  _type: "footer";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  text?: string;
+};
+
 export type SanityImageAssetReference = {
   _ref: string;
   _type: "reference";
@@ -199,6 +208,7 @@ export type Slug = {
 };
 
 export type AllSanitySchemaTypes =
+  | Footer
   | SanityImageAssetReference
   | HomePage
   | SanityImageCrop
@@ -232,10 +242,18 @@ export type HOME_PAGE_QUERY_RESULT = {
   } | null;
 } | null;
 
+// Source: ../web/src/sanity/queries.ts
+// Variable: FOOTER_QUERY
+// Query: *[_id == "footer" && _type == "footer"][0]{ text }
+export type FOOTER_QUERY_RESULT = {
+  text: string | null;
+} | null;
+
 // Query TypeMap
 declare global {
   interface SanityQueries {
     '\n  *[_id == "homePage" && _type == "homePage"][0]{\n    title,\n    heading,\n    intro,\n    mainImage\n  }\n': HOME_PAGE_QUERY_RESULT;
+    '\n  *[_id == "footer" && _type == "footer"][0]{ text }\n': FOOTER_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

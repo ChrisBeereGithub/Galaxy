@@ -8,3 +8,7 @@ export const HOME_PAGE_QUERY = defineQuery(`
     mainImage
   }
 `);
+
+export const FOOTER_QUERY = defineQuery(`
+  *[_id == "footer" && _type == "footer"][0]{ text }
+`);

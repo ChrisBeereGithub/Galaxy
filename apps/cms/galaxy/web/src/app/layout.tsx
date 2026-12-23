@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import { Footer } from "@/components/Footer";
 import { SanityLive } from "@/sanity/live";
 import "./globals.css";
 
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
         <SanityLive />
       </body>
     </html>
