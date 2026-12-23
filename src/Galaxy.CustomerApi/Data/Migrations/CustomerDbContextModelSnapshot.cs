@@ -23,13 +23,13 @@ namespace Galaxy.CustomerApi.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Galaxy.CustomerApi.Data.User", b =>
+            modelBuilder.Entity("Galaxy.CustomerApi.Data.Customer", b =>
                 {
-                    b.Property<int>("UserId")
+                    b.Property<int>("CustomerId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerId"));
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -67,13 +67,13 @@ namespace Galaxy.CustomerApi.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("sysutcdatetime()");
 
-                    b.HasKey("UserId");
+                    b.HasKey("CustomerId");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
-                        .HasDatabaseName("UQ_Users_NormalizedEmail");
+                        .HasDatabaseName("UQ_Customers_NormalizedEmail");
 
-                    b.ToTable("Users", "customer");
+                    b.ToTable("Customers", "customer");
                 });
 #pragma warning restore 612, 618
         }

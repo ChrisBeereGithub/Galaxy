@@ -20,6 +20,12 @@ public static class GalaxyService
 
         var app = builder.Build();
 
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TContext>();
+            await db.Database.MigrateAsync();
+        }
+
         app.MapGet("/status", async (TContext db, CancellationToken cancellationToken) =>
             await db.Database.CanConnectAsync(cancellationToken)
                 ? Results.Ok(new { service = name, schema, database = "connected" })

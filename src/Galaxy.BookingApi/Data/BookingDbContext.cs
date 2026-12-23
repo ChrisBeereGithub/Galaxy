@@ -22,7 +22,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.Property(e => e.ExpiresAt).HasColumnType("datetime2(0)");
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
             entity.HasIndex(e => e.BookingReference).IsUnique().HasDatabaseName("UQ_Bookings_Reference");
-            entity.HasIndex(e => e.UserId).HasDatabaseName("IX_Bookings_UserId");
+            entity.HasIndex(e => e.CustomerId).HasDatabaseName("IX_Bookings_CustomerId");
             entity.HasIndex(e => e.ShowtimeId).HasDatabaseName("IX_Bookings_ShowtimeId");
         });
         modelBuilder.Entity<ShowtimeSeatBooking>(entity =>
@@ -44,7 +44,7 @@ public sealed class Booking
 {
     public int BookingId { get; set; }
     public string BookingReference { get; set; } = string.Empty;
-    public int UserId { get; set; }
+    public int CustomerId { get; set; }
     public int ShowtimeId { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }

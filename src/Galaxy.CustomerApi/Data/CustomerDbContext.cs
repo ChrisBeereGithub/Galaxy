@@ -6,15 +6,15 @@ public sealed class CustomerDbContext(DbContextOptions<CustomerDbContext> option
 {
     public const string Schema = "customer";
 
-    public DbSet<User> Users => Set<User>();
+    public DbSet<Customer> Customers => Set<Customer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
-        modelBuilder.Entity<User>(entity =>
+        modelBuilder.Entity<Customer>(entity =>
         {
-            entity.ToTable("Users", Schema);
-            entity.HasKey(e => e.UserId);
+            entity.ToTable("Customers", Schema);
+            entity.HasKey(e => e.CustomerId);
             entity.Property(e => e.Email).HasMaxLength(255).IsRequired();
             entity.Property(e => e.NormalizedEmail).HasMaxLength(255)
                 .HasComputedColumnSql("upper(ltrim(rtrim([Email])))", stored: true).ValueGeneratedOnAddOrUpdate();
@@ -23,14 +23,14 @@ public sealed class CustomerDbContext(DbContextOptions<CustomerDbContext> option
             entity.Property(e => e.IsGuest).HasDefaultValue(true);
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
             entity.Property(e => e.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
-            entity.HasIndex(e => e.NormalizedEmail).IsUnique().HasDatabaseName("UQ_Users_NormalizedEmail");
+            entity.HasIndex(e => e.NormalizedEmail).IsUnique().HasDatabaseName("UQ_Customers_NormalizedEmail");
         });
     }
 }
 
-public sealed class User
+public sealed class Customer
 {
-    public int UserId { get; set; }
+    public int CustomerId { get; set; }
     public string Email { get; set; } = string.Empty;
     public string NormalizedEmail { get; private set; } = string.Empty;
     public string? FullName { get; set; }

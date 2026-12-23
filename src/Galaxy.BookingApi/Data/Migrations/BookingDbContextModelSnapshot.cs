@@ -41,6 +41,9 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("sysutcdatetime()");
 
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("datetime2(0)");
 
@@ -58,20 +61,17 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .HasColumnType("decimal(8,2)")
                         .HasDefaultValue(0.00m);
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
                     b.HasKey("BookingId");
 
                     b.HasIndex("BookingReference")
                         .IsUnique()
                         .HasDatabaseName("UQ_Bookings_Reference");
 
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_Bookings_CustomerId");
+
                     b.HasIndex("ShowtimeId")
                         .HasDatabaseName("IX_Bookings_ShowtimeId");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("IX_Bookings_UserId");
 
                     b.ToTable("Bookings", "booking");
                 });
