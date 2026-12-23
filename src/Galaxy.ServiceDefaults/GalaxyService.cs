@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Galaxy.ServiceDefaults.Writes;
 
 namespace Galaxy.ServiceDefaults;
@@ -21,6 +22,8 @@ public static class GalaxyService
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema)));
 
         builder.Services.AddControllers();
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<DbConflictExceptionHandler>();
         configureServices?.Invoke(builder.Services);
@@ -28,6 +31,12 @@ public static class GalaxyService
         var app = builder.Build();
 
         app.UseExceptionHandler();
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
 
         await using (var scope = app.Services.CreateAsyncScope())
         {

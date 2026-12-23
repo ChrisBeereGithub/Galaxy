@@ -6,13 +6,17 @@ var showtimeDatabase = builder.AddConnectionString("GalaxyShowtime");
 var customerDatabase = builder.AddConnectionString("GalaxyCustomer");
 
 var location = builder.AddProject<Projects.Galaxy_LocationApi>("location-api")
-    .WithReference(locationDatabase, connectionName: "Galaxy");
+    .WithReference(locationDatabase, connectionName: "Galaxy")
+    .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 var booking = builder.AddProject<Projects.Galaxy_BookingApi>("booking-api")
-    .WithReference(bookingDatabase, connectionName: "Galaxy");
+    .WithReference(bookingDatabase, connectionName: "Galaxy")
+    .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 var showtime = builder.AddProject<Projects.Galaxy_ShowtimeApi>("showtime-api")
-    .WithReference(showtimeDatabase, connectionName: "Galaxy");
+    .WithReference(showtimeDatabase, connectionName: "Galaxy")
+    .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 var customer = builder.AddProject<Projects.Galaxy_CustomerApi>("customer-api")
-    .WithReference(customerDatabase, connectionName: "Galaxy");
+    .WithReference(customerDatabase, connectionName: "Galaxy")
+    .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 
 var bff = builder.AddJavaScriptApp("bff", "../../apps/bff")
     .WithHttpEndpoint(env: "PORT")

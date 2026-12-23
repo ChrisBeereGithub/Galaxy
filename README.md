@@ -1,15 +1,18 @@
 # Galaxy
 
-A local-development scaffold for a React client, Next.js backend for frontend (BFF), four ASP.NET Core services and one SQL Server database. Aspire orchestrates the processes and their dependencies.
+A local-development scaffold for a React client, Next.js backend for frontend (BFF), four ASP.NET Core services, one SQL Server database and a Sanity headless CMS. Aspire orchestrates the main application processes and their dependencies; the Sanity Studio and its example web app run separately.
 
 ## Architecture
 
 ```text
-React / Vite -> local gateway -> Next.js BFF 
--> LocationApi  -> Galaxy.location
--> BookingApi   -> Galaxy.booking
--> ShowtimeApi  -> Galaxy.showtime
--> CustomerApi  -> Galaxy.customer
+React / Vite -> local gateway -> Next.js BFF
+-> C#.NET LocationApi  -> SQL Server Galaxy.location
+-> C#.NET BookingApi   -> SQL Server Galaxy.booking
+-> C#.NET ShowtimeApi  -> SQL Server Galaxy.showtime
+-> C#.NET CustomerApi  -> SQL Server Galaxy.customer
+-> Sanity.io       (planned; not yet implemented)
+
+Sanity Studio -> Sanity Content Lake <- Sanity example web app (current)
 ```
 
 The local gateway is a small YARP reverse proxy for `/api/*`, **not** Azure API Management (APIM). It allows development without an Azure subscription. An APIM self-hosted gateway requires an Azure APIM instance. No Azure resources, APIM policies, authentication, authorization, TLS termination, or production deployment are provisioned here. The Vite proxy is for local development only; production hosting must provide same-origin `/api` routing to APIM. Do not expose this development configuration publicly.
@@ -43,7 +46,31 @@ npm ci --prefix apps\bff
 dotnet run --project src\Galaxy.AppHost\Galaxy.AppHost.csproj
 ```
 
-Open the dashboard URL printed by the AppHost, then open the frontend resource endpoint. Wait for all four APIs to start. The page shows each service's database connectivity. Stop the AppHost with Ctrl+C. In Visual Studio, open `Galaxy.sln`, select `Galaxy.AppHost` as the startup project and run it after installing the npm dependencies. Aspire does not start or provision the external SQL Server.
+Open the dashboard URL printed by the AppHost, then open the frontend resource endpoint. Wait for all four APIs to start. The page shows each service's database connectivity. Each API's endpoint link in the Aspire dashboard opens its Swagger UI at `/swagger`, with its OpenAPI document at `/swagger/v1/swagger.json`. Swagger is available only in the Development environment and supports interactive API calls that may change data. Stop the AppHost with Ctrl+C. In Visual Studio, open `Galaxy.sln`, select `Galaxy.AppHost` as the startup project and run it after installing the npm dependencies. Aspire does not start or provision the external SQL Server.
+
+## Sanity CMS
+
+Sanity provides editable content independently of the SQL-backed APIs. The standalone Studio is in `apps\cms\galaxy\studio` and the separate Next.js example is in `apps\cms\galaxy\web`. Both use Sanity project `ofgxlp7n` and its public `production` dataset. The [hosted Studio](https://galaxy-ofgxlp7n.sanity.studio/) and local Studio edit the same dataset: editors publish content there, while schema changes are made in the local Studio code and deployed to update the hosted Studio. Publishing content does not require redeploying the Studio or restarting the example web app.
+
+The Studio defines `homePage` and `footer` singleton documents. The example web app currently queries their published content **directly from Sanity**, using GROQ queries in `web\src\sanity\queries.ts`, `next-sanity` and the Live Content integration. Its home page and footer demonstrate rendering that content; this example is separate from the React frontend and BFF. Public published-content reads do not need a token. The app uses caching, so content changes may not appear immediately; refresh the page if needed.
+
+To run the Studio and example web app locally, install their dependencies and start each in a separate terminal from the repository root:
+
+```powershell
+npm ci --prefix apps\cms\galaxy\studio
+npm run dev --prefix apps\cms\galaxy\studio
+```
+
+```powershell
+npm ci --prefix apps\cms\galaxy\web
+npm run dev --prefix apps\cms\galaxy\web
+```
+
+Open the URLs printed by the commands. Ensure the web app's origin is allowed in the Sanity project's CORS settings; `http://localhost:3000` has been configured for local development. If that port is in use, use another available port and allow its origin as needed. From the Studio directory, `npm run typegen` extracts the schema and regenerates the example web app's query types. After reviewing schema changes, `npm run deploy` from the Studio directory deploys the hosted Studio.
+
+### Planned BFF integration
+
+The intended application flow is React -> local gateway -> BFF -> Sanity. The BFF will use a server-side Sanity client to execute GROQ queries for the published content needed by the frontend and return frontend-oriented responses, optionally combining them with data from the APIs. Content routes, query contracts, caching and error handling still need to be implemented; the current BFF does **not** query Sanity. When adding them, keep any credentials for private or draft content on the server only, and use no token for public published-content reads.
 
 ## Validation
 
@@ -104,6 +131,6 @@ Resources: LocationApi `locations`, `cinemas`, `screens`, `seat-matrix-templates
 
 ## Next steps
 
-Add API contracts and domain behavior, automated integration tests against SQL Server, observability, and authentication/authorization. Provision and configure APIM and secure hosting separately; the local proxy does not emulate APIM policies. Use managed identity and least-privilege database access for Azure deployments where applicable.
+Implement the BFF's Sanity content integration, add API contracts and domain behavior, automated integration tests against SQL Server, observability, and authentication/authorization. Provision and configure APIM and secure hosting separately; the local proxy does not emulate APIM policies. Use managed identity and least-privilege database access for Azure deployments where applicable.
 
 References: [Aspire AppHost](https://aspire.dev/get-started/app-host/), [SQL Server integration](https://aspire.dev/integrations/databases/sql-server/sql-server-host/), [JavaScript integration](https://aspire.dev/integrations/frameworks/javascript/), [APIM self-hosted gateway](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-overview).
