@@ -72,6 +72,36 @@ To record **only** the reviewed baseline manually, use `dotnet ef database updat
 
 `NormalizedEmail` is SQL-computed; the cinema geography `Coordinates` column and its spatial index are deliberately not mapped. JSON columns use SQL Server's native `json` type. The existing `UpdatedAt` columns have insert defaults but no update triggers; applications must set them on updates unless a separate database mechanism is added. Several database uniqueness rules are SQL unique constraints whereas the supplied EF model describes unique indexes; EF also conventionally models an index on pricing's ticket-zone foreign key that is absent in the existing database. Review and adjust future migrations involving these objects, the unmapped spatial column, or other database-only objects manually. Schema names are fixed in the contexts and migration history configuration; do not override the history schema independently of the model.
 
+## REST endpoints
+
+Each API exposes `GET`, `POST`, `PUT`, `PATCH` and `DELETE` endpoints per aggregate, built on shared generics in `Galaxy.ServiceDefaults` (controller -> `IReadService`/`IWriteService` -> `IReadRepository`/`IWriteRepository` -> EF Core). A resource needs a DTO, a list filter record (`NoFilter` if none), a read repository that supplies the key property name, a projection and any filter logic (`ApplyFilter`), request and patch records, a write repository that maps requests onto the entity (`WriteRepository<...>`), a controller and DI registrations in the API's `Program.cs`. Controllers are standalone (`ControllerBase`, no shared base class) so each can use its own read or write strategy. Every controller implements `IRestController<TKey, TDto, TFilter, TCreate, TUpdate, TPatch>` (in `Galaxy.ServiceDefaults\Controller`) so tests can depend on or mock the contract; routing and validation attributes stay on the implementing methods. `IRestController` combines `IReadController` and the single-verb interfaces in `Galaxy.ServiceDefaults\Writes\Controller` (`ICreateController`, `IUpdateController`, `IPatchController`, `IDeleteController`), which a controller can implement individually if it supports only some verbs.
+
+| Verb and route | Behaviour |
+| --- | --- |
+| `GET /{resource}?page=1&pageSize=50` | Paged list ordered by key; `pageSize` 1-100, `page` 1-100000. Accepts the filters below; `totalCount` reflects the filtered set. |
+| `GET /{resource}/{id}` | Single item; 404 if absent. |
+| `GET /{resource}/batch?ids=1&ids=2` | Up to 100 distinct ids; missing ids are omitted from the result. |
+| `POST /{resource}` | Creates a row; 201 with a `Location` header and the created DTO. |
+| `PUT /{resource}/{id}` | Replaces all mutable fields; 404 if absent. |
+| `PATCH /{resource}/{id}` | Partial update: omitted or `null` fields are left unchanged (a field cannot be set to `null` through `PATCH`; use `PUT`); 404 if absent. |
+| `DELETE /{resource}/{id}` | 204 on success; 404 if absent. |
+
+List filters let a caller such as the BFF select related rows by foreign key instead of paging a whole collection. Filters combine with AND; omitted filters are ignored; id filters repeat and take up to 100 values.
+
+| Resource | Filters |
+| --- | --- |
+| `locations` | `countryCode` |
+| `cinemas` | `locationIds` |
+| `screens` | `cinemaIds` |
+| `films`, `ticket-zones` | `isActive` |
+| `showtimes` | `filmIds`, `screenIds`, `status`, `startTimeFromUtc` (inclusive), `startTimeToUtc` (exclusive) |
+| `bookings` | `customerIds`, `showtimeIds`, `status`, `bookingReference` |
+| `customers` | `email` (exact, case-insensitive), `isGuest` |
+
+For example `GET /bookings?customerIds=3&customerIds=4&status=CONFIRMED`. `seat-matrix-templates` has no filters. Filters are local to each service: they select by the stored id, never by another service's data.
+
+Resources: LocationApi `locations`, `cinemas`, `screens`, `seat-matrix-templates`; ShowtimeApi `films`, `showtimes` (with ticket-zone pricing), `ticket-zones` (string ids); BookingApi `bookings` (with seats); CustomerApi `customers`. Invalid paging or batch arguments return a 400 problem response. Request bodies are validated with data annotations (400 on failure, including malformed JSON for the `json` columns). Unique-key, foreign-key and check-constraint violations return a 409 problem response, so duplicates and deleting rows that are still referenced are conflicts. Ticket zones take a client-supplied `ticketZoneId` on `POST` that cannot be changed afterwards. Child collections (showtime ticket-zone pricing, booking seats) are read-only through their parent. Cross-service references (such as a booking's `customerId` or `showtimeId`) are not checked, because each service owns its own schema. These endpoints have no authentication yet and the customer endpoints expose personal data, so do not expose them publicly.
+
 ## Next steps
 
 Add API contracts and domain behavior, automated integration tests against SQL Server, observability, and authentication/authorization. Provision and configure APIM and secure hosting separately; the local proxy does not emulate APIM policies. Use managed identity and least-privilege database access for Azure deployments where applicable.

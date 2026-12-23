@@ -39,27 +39,3 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         });
     }
 }
-
-public sealed class Booking
-{
-    public int BookingId { get; set; }
-    public string BookingReference { get; set; } = string.Empty;
-    public int CustomerId { get; set; }
-    public int ShowtimeId { get; set; }
-    public string Status { get; set; } = string.Empty;
-    public decimal TotalAmount { get; set; }
-    public DateTime? ExpiresAt { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public ICollection<ShowtimeSeatBooking> SeatBookings { get; set; } = [];
-}
-
-public sealed class ShowtimeSeatBooking
-{
-    public int ShowtimeId { get; set; }
-    public string SeatId { get; set; } = string.Empty;
-    public int BookingId { get; set; }
-    public string TicketCategory { get; set; } = string.Empty;
-    public decimal PricePaid { get; set; }
-    public string Status { get; set; } = string.Empty;
-    public Booking Booking { get; set; } = null!;
-}
