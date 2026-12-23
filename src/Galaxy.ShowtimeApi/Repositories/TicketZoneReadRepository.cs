@@ -4,7 +4,7 @@ using Galaxy.ShowtimeApi.Data;
 
 namespace Galaxy.ShowtimeApi.Repositories;
 
-public sealed class TicketZoneRepository(ShowtimeDbContext db)
+public sealed class TicketZoneReadRepository(ShowtimeDbContext db)
     : ReadRepository<TicketZone, string, TicketZoneDto, TicketZoneFilter>(db, nameof(TicketZone.TicketZoneId),
         e => new TicketZoneDto(e.TicketZoneId, e.Name, e.DisplayOrder, e.IsActive, e.CreatedAt))
 {

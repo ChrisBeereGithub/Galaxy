@@ -2,17 +2,14 @@ using System.ComponentModel.DataAnnotations;
 using Galaxy.BookingApi.Contracts;
 using Galaxy.ServiceDefaults.Reads;
 using Galaxy.ServiceDefaults.Controller;
-using Galaxy.ServiceDefaults.Reads.Service;
-using Galaxy.ServiceDefaults.Writes.Service;
+using Galaxy.BookingApi.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Galaxy.BookingApi.Controllers;
 
 [ApiController]
 [Route("bookings")]
-public sealed class BookingsController(
-    IReadService<int, BookingDto, BookingFilter> service,
-    IWriteService<int, BookingDto, BookingRequest, BookingRequest, BookingPatch> writer)
+public sealed class BookingsController(IBookingService service)
     : ControllerBase, IRestController<int, BookingDto, BookingFilter, BookingRequest, BookingRequest, BookingPatch>
 {
     [HttpGet]
@@ -44,14 +41,14 @@ public sealed class BookingsController(
     [HttpPost]
     public async Task<ActionResult<BookingDto>> Create(BookingRequest request, CancellationToken cancellationToken)
     {
-        var created = await writer.CreateAsync(request, cancellationToken);
+        var created = await service.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.BookingId }, created);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<BookingDto>> Update(int id, BookingRequest request, CancellationToken cancellationToken)
     {
-        var dto = await writer.UpdateAsync(id, request, cancellationToken);
+        var dto = await service.UpdateAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -63,7 +60,7 @@ public sealed class BookingsController(
     [HttpPatch("{id}")]
     public async Task<ActionResult<BookingDto>> Patch(int id, BookingPatch request, CancellationToken cancellationToken)
     {
-        var dto = await writer.PatchAsync(id, request, cancellationToken);
+        var dto = await service.PatchAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -73,6 +70,8 @@ public sealed class BookingsController(
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
-        await writer.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        return await service.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
 }

@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Galaxy.ServiceDefaults.Writes.Repository;
 
 /// <summary>
-/// Tracked-entity writes for a single-key aggregate. Derived classes only map requests onto the entity; results are read
-/// back through the resource's <see cref="IReadRepository{TKey,TDto,TFilter}"/> so database-generated values (identity, defaults,
-/// computed columns) and the DTO shape always match what GET returns.
+/// Tracked-entity writes for a single-key aggregate. Derived classes only map requests onto the entity. The read repository
+/// dependency is injected into this base class so create, update, and patch results are re-read after SaveChangesAsync and
+/// database-generated values (identity, defaults, computed columns) and the DTO shape always match what GET returns.
 /// </summary>
 public abstract class WriteRepository<TEntity, TKey, TDto, TFilter, TCreate, TUpdate, TPatch>(
     DbContext db,

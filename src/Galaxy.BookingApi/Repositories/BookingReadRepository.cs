@@ -4,7 +4,7 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.BookingApi.Repositories;
 
-public sealed class BookingRepository(BookingDbContext db)
+public sealed class BookingReadRepository(BookingDbContext db)
     : ReadRepository<Booking, int, BookingDto, BookingFilter>(db, nameof(Booking.BookingId),
         e => new BookingDto(e.BookingId, e.BookingReference, e.CustomerId, e.ShowtimeId, e.Status,
             e.TotalAmount, e.ExpiresAt, e.CreatedAt,

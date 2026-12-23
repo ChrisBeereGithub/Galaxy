@@ -1,8 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Galaxy.ServiceDefaults.Reads;
 using Galaxy.ServiceDefaults.Controller;
-using Galaxy.ServiceDefaults.Reads.Service;
-using Galaxy.ServiceDefaults.Writes.Service;
+using Galaxy.ShowtimeApi.Services;
 using Galaxy.ShowtimeApi.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,9 +9,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 
 [ApiController]
 [Route("films")]
-public sealed class FilmsController(
-    IReadService<int, FilmDto, FilmFilter> service,
-    IWriteService<int, FilmDto, FilmRequest, FilmRequest, FilmPatch> writer)
+public sealed class FilmsController(IShowtimeService service)
     : ControllerBase, IRestController<int, FilmDto, FilmFilter, FilmRequest, FilmRequest, FilmPatch>
 {
     [HttpGet]
@@ -21,18 +18,18 @@ public sealed class FilmsController(
         [Range(1, ReadLimits.MaxPage)] int page = 1,
         [Range(1, ReadLimits.MaxPageSize)] int pageSize = ReadLimits.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
-        service.ListAsync(filter, page, pageSize, cancellationToken);
+        service.ListFilmsAsync(filter, page, pageSize, cancellationToken);
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<FilmDto>> Batch(
         [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
         CancellationToken cancellationToken) =>
-        service.GetManyAsync(ids, cancellationToken);
+        service.GetFilmsAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<FilmDto>> Get(int id, CancellationToken cancellationToken)
     {
-        var dto = await service.GetAsync(id, cancellationToken);
+        var dto = await service.GetFilmAsync(id, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -44,14 +41,14 @@ public sealed class FilmsController(
     [HttpPost]
     public async Task<ActionResult<FilmDto>> Create(FilmRequest request, CancellationToken cancellationToken)
     {
-        var created = await writer.CreateAsync(request, cancellationToken);
+        var created = await service.CreateFilmAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.FilmId }, created);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<FilmDto>> Update(int id, FilmRequest request, CancellationToken cancellationToken)
     {
-        var dto = await writer.UpdateAsync(id, request, cancellationToken);
+        var dto = await service.UpdateFilmAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -63,7 +60,7 @@ public sealed class FilmsController(
     [HttpPatch("{id}")]
     public async Task<ActionResult<FilmDto>> Patch(int id, FilmPatch request, CancellationToken cancellationToken)
     {
-        var dto = await writer.PatchAsync(id, request, cancellationToken);
+        var dto = await service.PatchFilmAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -73,6 +70,8 @@ public sealed class FilmsController(
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
-        await writer.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        return await service.DeleteFilmAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
 }

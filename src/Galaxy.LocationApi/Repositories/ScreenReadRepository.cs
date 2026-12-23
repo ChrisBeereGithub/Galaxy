@@ -4,7 +4,7 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.LocationApi.Repositories;
 
-public sealed class ScreenRepository(LocationDbContext db)
+public sealed class ScreenReadRepository(LocationDbContext db)
     : ReadRepository<Screen, int, ScreenDto, ScreenFilter>(db, nameof(Screen.ScreenId),
         e => new ScreenDto(e.ScreenId, e.CinemaId, e.Name, e.TotalCapacity, e.LayoutVersion, e.SeatMatrixJson, e.UpdatedAt))
 {

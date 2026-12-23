@@ -5,6 +5,6 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.LocationApi.Repositories;
 
-public sealed class SeatMatrixTemplateRepository(LocationDbContext db)
+public sealed class SeatMatrixTemplateReadRepository(LocationDbContext db)
     : ReadRepository<SeatMatrixTemplate, int, SeatMatrixTemplateDto, NoFilter>(db, nameof(SeatMatrixTemplate.TemplateId),
         e => new SeatMatrixTemplateDto(e.TemplateId, e.Name, e.TemplateJson, e.UpdatedAt));

@@ -4,7 +4,7 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.CustomerApi.Repositories;
 
-public sealed class CustomerRepository(CustomerDbContext db)
+public sealed class CustomerReadRepository(CustomerDbContext db)
     : ReadRepository<Customer, int, CustomerDto, CustomerFilter>(db, nameof(Customer.CustomerId),
         e => new CustomerDto(e.CustomerId, e.Email, e.FullName, e.PhoneNumber, e.IsGuest, e.CreatedAt, e.UpdatedAt))
 {

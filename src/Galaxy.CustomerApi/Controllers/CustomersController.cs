@@ -2,17 +2,14 @@ using System.ComponentModel.DataAnnotations;
 using Galaxy.CustomerApi.Contracts;
 using Galaxy.ServiceDefaults.Reads;
 using Galaxy.ServiceDefaults.Controller;
-using Galaxy.ServiceDefaults.Reads.Service;
-using Galaxy.ServiceDefaults.Writes.Service;
+using Galaxy.CustomerApi.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Galaxy.CustomerApi.Controllers;
 
 [ApiController]
 [Route("customers")]
-public sealed class CustomersController(
-    IReadService<int, CustomerDto, CustomerFilter> service,
-    IWriteService<int, CustomerDto, CustomerRequest, CustomerRequest, CustomerPatch> writer)
+public sealed class CustomersController(ICustomerService service)
     : ControllerBase, IRestController<int, CustomerDto, CustomerFilter, CustomerRequest, CustomerRequest, CustomerPatch>
 {
     [HttpGet]
@@ -44,14 +41,14 @@ public sealed class CustomersController(
     [HttpPost]
     public async Task<ActionResult<CustomerDto>> Create(CustomerRequest request, CancellationToken cancellationToken)
     {
-        var created = await writer.CreateAsync(request, cancellationToken);
+        var created = await service.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.CustomerId }, created);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<CustomerDto>> Update(int id, CustomerRequest request, CancellationToken cancellationToken)
     {
-        var dto = await writer.UpdateAsync(id, request, cancellationToken);
+        var dto = await service.UpdateAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -63,7 +60,7 @@ public sealed class CustomersController(
     [HttpPatch("{id}")]
     public async Task<ActionResult<CustomerDto>> Patch(int id, CustomerPatch request, CancellationToken cancellationToken)
     {
-        var dto = await writer.PatchAsync(id, request, cancellationToken);
+        var dto = await service.PatchAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -73,6 +70,8 @@ public sealed class CustomersController(
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
-        await writer.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        return await service.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
 }

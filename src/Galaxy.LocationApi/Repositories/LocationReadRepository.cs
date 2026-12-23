@@ -4,7 +4,7 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.LocationApi.Repositories;
 
-public sealed class LocationRepository(LocationDbContext db)
+public sealed class LocationReadRepository(LocationDbContext db)
     : ReadRepository<Location, int, LocationDto, LocationFilter>(db, nameof(Location.LocationId),
         e => new LocationDto(e.LocationId, e.Name, e.Region, e.CountryCode, e.TimeZoneId, e.CreatedAt))
 {

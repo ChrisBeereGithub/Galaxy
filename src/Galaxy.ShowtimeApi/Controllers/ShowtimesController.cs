@@ -1,8 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Galaxy.ServiceDefaults.Reads;
 using Galaxy.ServiceDefaults.Controller;
-using Galaxy.ServiceDefaults.Reads.Service;
-using Galaxy.ServiceDefaults.Writes.Service;
+using Galaxy.ShowtimeApi.Services;
 using Galaxy.ShowtimeApi.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,9 +9,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 
 [ApiController]
 [Route("showtimes")]
-public sealed class ShowtimesController(
-    IReadService<int, ShowtimeDto, ShowtimeFilter> service,
-    IWriteService<int, ShowtimeDto, ShowtimeRequest, ShowtimeRequest, ShowtimePatch> writer)
+public sealed class ShowtimesController(IShowtimeService service)
     : ControllerBase, IRestController<int, ShowtimeDto, ShowtimeFilter, ShowtimeRequest, ShowtimeRequest, ShowtimePatch>
 {
     [HttpGet]
@@ -21,18 +18,18 @@ public sealed class ShowtimesController(
         [Range(1, ReadLimits.MaxPage)] int page = 1,
         [Range(1, ReadLimits.MaxPageSize)] int pageSize = ReadLimits.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
-        service.ListAsync(filter, page, pageSize, cancellationToken);
+        service.ListShowtimesAsync(filter, page, pageSize, cancellationToken);
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<ShowtimeDto>> Batch(
         [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
         CancellationToken cancellationToken) =>
-        service.GetManyAsync(ids, cancellationToken);
+        service.GetShowtimesAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<ShowtimeDto>> Get(int id, CancellationToken cancellationToken)
     {
-        var dto = await service.GetAsync(id, cancellationToken);
+        var dto = await service.GetShowtimeAsync(id, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -44,14 +41,14 @@ public sealed class ShowtimesController(
     [HttpPost]
     public async Task<ActionResult<ShowtimeDto>> Create(ShowtimeRequest request, CancellationToken cancellationToken)
     {
-        var created = await writer.CreateAsync(request, cancellationToken);
+        var created = await service.CreateShowtimeAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.ShowtimeId }, created);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<ShowtimeDto>> Update(int id, ShowtimeRequest request, CancellationToken cancellationToken)
     {
-        var dto = await writer.UpdateAsync(id, request, cancellationToken);
+        var dto = await service.UpdateShowtimeAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -63,7 +60,7 @@ public sealed class ShowtimesController(
     [HttpPatch("{id}")]
     public async Task<ActionResult<ShowtimeDto>> Patch(int id, ShowtimePatch request, CancellationToken cancellationToken)
     {
-        var dto = await writer.PatchAsync(id, request, cancellationToken);
+        var dto = await service.PatchShowtimeAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -73,6 +70,8 @@ public sealed class ShowtimesController(
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
-        await writer.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        return await service.DeleteShowtimeAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
 }

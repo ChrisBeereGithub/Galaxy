@@ -4,7 +4,7 @@ using Galaxy.ShowtimeApi.Data;
 
 namespace Galaxy.ShowtimeApi.Repositories;
 
-public sealed class ShowtimeRepository(ShowtimeDbContext db)
+public sealed class ShowtimeReadRepository(ShowtimeDbContext db)
     : ReadRepository<Showtime, int, ShowtimeDto, ShowtimeFilter>(db, nameof(Showtime.ShowtimeId),
         e => new ShowtimeDto(e.ShowtimeId, e.ScreenId, e.FilmId, e.StartTimeUtc, e.EndTimeUtc, e.Format,
             e.AudioLanguage, e.HasSubtitles, e.HasAudioDescription, e.Status, e.CreatedAt,

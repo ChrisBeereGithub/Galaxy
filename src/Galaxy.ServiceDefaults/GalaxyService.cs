@@ -3,9 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Galaxy.ServiceDefaults.Reads.Service;
 using Galaxy.ServiceDefaults.Writes;
-using Galaxy.ServiceDefaults.Writes.Service;
 
 namespace Galaxy.ServiceDefaults;
 
@@ -23,8 +21,6 @@ public static class GalaxyService
             sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema)));
 
         builder.Services.AddControllers();
-        builder.Services.AddScoped(typeof(IReadService<,,>), typeof(ReadService<,,>));
-        builder.Services.AddScoped(typeof(IWriteService<,,,,>), typeof(WriteService<,,,,>));
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<DbConflictExceptionHandler>();
         configureServices?.Invoke(builder.Services);

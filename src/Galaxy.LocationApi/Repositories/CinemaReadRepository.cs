@@ -4,7 +4,7 @@ using Galaxy.ServiceDefaults.Reads.Repository;
 
 namespace Galaxy.LocationApi.Repositories;
 
-public sealed class CinemaRepository(LocationDbContext db)
+public sealed class CinemaReadRepository(LocationDbContext db)
     : ReadRepository<Cinema, int, CinemaDto, CinemaFilter>(db, nameof(Cinema.CinemaId),
         e => new CinemaDto(e.CinemaId, e.LocationId, e.Name, e.AddressLine1, e.Postcode,
             e.Latitude, e.Longitude, e.ExternalPlaceId, e.CreatedAt))
