@@ -5,10 +5,11 @@ A local-development scaffold for a React client, Next.js backend for frontend (B
 ## Architecture
 
 ```text
-React / Vite -> local gateway -> Next.js BFF -> LocationApi  -> Galaxy.location
-										   -> BookingApi   -> Galaxy.booking
-										   -> ShowtimeApi  -> Galaxy.showtime
-										   -> CustomerApi  -> Galaxy.customer
+React / Vite -> local gateway -> Next.js BFF 
+-> LocationApi  -> Galaxy.location
+-> BookingApi   -> Galaxy.booking
+-> ShowtimeApi  -> Galaxy.showtime
+-> CustomerApi  -> Galaxy.customer
 ```
 
 The local gateway is a small YARP reverse proxy for `/api/*`, **not** Azure API Management (APIM). It allows development without an Azure subscription. An APIM self-hosted gateway requires an Azure APIM instance. No Azure resources, APIM policies, authentication, authorization, TLS termination, or production deployment are provisioned here. The Vite proxy is for local development only; production hosting must provide same-origin `/api` routing to APIM. Do not expose this development configuration publicly.
