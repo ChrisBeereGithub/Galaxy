@@ -11,7 +11,7 @@ public sealed record CheckoutResult(int BookingId, string Status, decimal Amount
 public sealed record CheckoutReadiness(int BookingId, string Status, bool ReadyToCapture, DateTime? ExpiresAt);
 
 
-public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService> logger, ICheckoutQueue queue) : ICheckoutService
+public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService> logger, ICheckoutQueue queue, ICheckoutOutboxPublisher publisher) : ICheckoutService
 {
     /// <summary>Retrieves the current simulated payment status and amount for a booking.</summary>
     /// <param name="bookingId">The booking associated with the payment.</param>
@@ -29,21 +29,19 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
     /// <param name="cancellationToken">A token used to cancel database operations and retry delays.</param>
     /// <returns>A payment result, or a null result and an error if the reservation is missing or cannot be fulfilled.</returns>
     /// <remarks>
-    /// Authorized payments are published directly to the checkout queue; a declined payment is not queued.
-    /// If publishing fails, the authorization remains recorded and the caller must retry checkout.
-    /// SQL deadlocks are retried up to twice, clearing tracked entities before each retry. A successful
-    /// send followed by a database failure may produce duplicate messages on retry.
+    /// Successful authorizations and their pending outbox messages are committed together. Publication is
+    /// attempted immediately and retried in the background if necessary; declined authorizations are not queued.
+    /// SQL deadlocks during authorization are retried up to twice. Publication may produce duplicate messages.
     /// </remarks>
     public async Task<(CheckoutResult? Result, string? Error)> AuthorizeAsync(int bookingId, string outcome, CancellationToken cancellationToken)
     {
+        (CheckoutResult? Result, string? Error) authorization;
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                var (result, error) = await AuthorizeOnceAsync(bookingId, outcome, cancellationToken);
-                if (result is null || !IsAuthorized(result.Status)) return (result, error);
-                db.ChangeTracker.Clear();
-                return (await PublishOnceAsync(bookingId, cancellationToken), null);
+                authorization = await AuthorizeOnceAsync(bookingId, outcome, cancellationToken);
+                break;
             }
             catch (Exception exception) when (attempt < 2 &&
                 (exception is SqlException { Number: 1205 } || exception is DbUpdateException { InnerException: SqlException { Number: 1205 } }))
@@ -53,6 +51,13 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
                 await Task.Delay(TimeSpan.FromMilliseconds(50 * (attempt + 1)), cancellationToken);
             }
         }
+
+        if (authorization.Result is { } result && IsAuthorized(result.Status))
+        {
+            db.ChangeTracker.Clear();
+            await publisher.PublishAsync(bookingId, cancellationToken);
+        }
+        return authorization;
     }
 
     /// <summary>Checks whether a queued, authorized payment and its reservation are currently eligible for capture.</summary>
@@ -190,26 +195,20 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
             Amount = reservation.Amount
         };
         db.CheckoutPayments.Add(payment);
+        if (payment.Status == "AUTHORIZED")
+        {
+            var now = DateTime.UtcNow;
+            db.CheckoutOutboxMessages.Add(new CheckoutOutboxMessage
+            {
+                BookingId = bookingId,
+                MessageId = payment.MessageId,
+                CreatedAt = now,
+                NextAttemptAt = now
+            });
+        }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (ToResult(payment), null);
-    }
-
-    /// <summary>Publishes an authorized checkout once, or returns its current payment after a concurrent change.</summary>
-    /// <remarks>A retry can produce duplicate messages if publication succeeds but the database commit fails.</remarks>
-    private async Task<CheckoutResult> PublishOnceAsync(int bookingId, CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var payment = await db.CheckoutPayments.FromSqlInterpolated($"SELECT * FROM [booking].[CheckoutPayments] WITH (UPDLOCK, HOLDLOCK) WHERE [BookingId] = {bookingId}")
-            .SingleAsync(cancellationToken);
-        if (IsAuthorized(payment.Status) && payment.QueuePublishedAt is null)
-        {
-            await queue.PublishAsync(bookingId, payment.MessageId, cancellationToken);
-            payment.QueuePublishedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        await transaction.CommitAsync(cancellationToken);
-        return ToResult(payment);
     }
 
     /// <summary>Completes the booking's queued messages after capture has been committed.</summary>

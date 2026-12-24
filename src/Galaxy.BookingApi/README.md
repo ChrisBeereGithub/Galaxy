@@ -1,29 +1,34 @@
 # Booking API components
 
-The booking flow is **reserve seats -> authorize and queue checkout -> check fulfillment -> external capture -> confirm capture and complete the queue message**.
+The development-only flow is **reserve seats -> authorize and queue checkout -> check fulfillment -> capture externally -> confirm capture and complete the queue message**.
 
-## Reservations
+## Reservation and checkout flow
 
-`POST /reservations` creates a booking and holds the requested seats for five minutes. 
-The reservation service rejects conflicting holds, records the original seats and prices for later verification, and can reclaim expired managed reservations.
+1. **Reserve:** `POST /reservations` creates a managed booking and holds the requested seats for five minutes. For example:
 
-## Checkout
+   ```json
+   {"customerId":1,"showtimeId":1,"seats":[{"seatId":"A1","ticketCategory":"ADULT","price":12.50}]}
+   ```
 
-`POST /bookings/{id}/checkout` verifies the reservation and records a simulated GBP authorization. 
-Use `success` or `authorization_declined` as the outcome; the former `capture_failed` outcome is no longer accepted because capture is external.
+   A successful request returns 201 with the booking ID and expiry; unavailable seats return 409. The service records the original seats and prices for later checks. It can reclaim expired managed holds; a background worker also expires old reservations and voids their simulated authorizations.
 
-For a successful authorization, checkout publishes a message directly to the `booking-checkout` Service Bus queue in a session identified by the booking ID. Repeated checkout requests reuse the payment; if publication failed, retry the same request to try again. A declined authorization is not queued. A broker failure returns 503. SQL and Service Bus are not atomic: an interrupted send or database commit can cause duplicate messages on retry.
+2. **Authorize and queue:** `POST /bookings/{id}/checkout` with `{"outcome":"success"}` atomically records a simulated GBP authorization and a pending SQL outbox entry, then immediately attempts publication to the session-enabled `booking-checkout` Service Bus queue before returning 202 with `AUTHORIZED`. A concurrent publisher may claim the entry first. The send has a 30-second timeout, so a slow broker can delay the response. The message body and session ID identify the booking; the stable message ID identifies the payment. Repeated requests reuse the existing payment. Use `authorization_declined` to simulate a decline; a declined payment returns 200 and has no outbox entry. Invalid outcomes return 400, and an unavailable reservation returns 409. The former `capture_failed` outcome is not supported because capture is external.
 
-The checkout hosted service expires old reservations and voids their simulated authorizations. It does not dispatch or consume checkout messages in the background.
+   The publisher uses time-limited leases to coordinate instances, checks eligibility before sending, and retries broker failures in the background with exponential backoff without another checkout request. A restart can reclaim an expired lease. SQL and Service Bus operations are not atomic: an interrupted send or database commit can create duplicate messages with the same message ID. The hold can expire during a send, so publication does not guarantee readiness.
 
-`GET /bookings/{id}/checkout/readiness` returns `bookingId`, `status`, `readyToCapture` and `expiresAt`, or 404 when no checkout exists.
+3. **Check fulfillment:** `GET /bookings/{id}/checkout/readiness` returns `bookingId`, `status`, `readyToCapture` and `expiresAt`, or 404 if the checkout is missing. For example:
 
-It checks the payment and reservation directly: readiness is true when the authorization was published to the queue and the hold remains fulfillable. The request does not change payment or booking state or remove the message. This is a point-in-time result, not a guarantee that the reservation will remain valid during capture. `GET /bookings/{id}/checkout` returns payment status and amount.
+   ```json
+   {"bookingId":1,"status":"AUTHORIZED","readyToCapture":true,"expiresAt":"2026-01-01T12:05:00"}
+   ```
 
-After an external capture succeeds, `POST /bookings/{id}/checkout/capture-confirmation` with no body records the simulated confirmation and immediately returns the payment result. 
-If the payment is authorized and the reservation is still fulfillable, its status becomes `CAPTURED` and the booking and seats become `CONFIRMED`.
-Otherwise it becomes `CAPTURE_REVIEW` for manual reconciliation; the API does not silently discard a late confirmation or confirm an unfulfillable booking.
-After capture commits, the API completes the messages in that booking's queue session. Repeated confirmations return the existing result; if queue completion fails, the API returns 503 and the client should retry confirmation, since capture may already be recorded. A missing checkout returns 409. Confirmation rechecks eligibility independently and does not require a prior readiness request. Review cases retain the queued message. If a message has disappeared or settlement succeeded but the SQL update failed, manual reconciliation may be required.
+   Readiness is true when the payment is authorized, queue publication is recorded, and the unexpired booking and seats still match the original reservation, including showtime, categories, prices and total. This request does not query the broker, change booking or payment state, or remove the message. It is a point-in-time check: expiry or another change can make the reservation unfulfillable before capture completes.
+
+4. **Confirm capture:** After an external capture succeeds, `POST /bookings/{id}/checkout/capture-confirmation` with no body records the simulated confirmation. It independently rechecks authorization, recorded publication and fulfillment; a prior readiness request is not required. If eligible, the payment becomes `CAPTURED` and the booking and seats become `CONFIRMED`. The API then completes messages in that booking's queue session. A missing reservation or payment returns 409.
+
+   If confirmation is late, unexpected or the reservation cannot be fulfilled, the payment becomes `CAPTURE_REVIEW` for manual reconciliation, and the API does not complete its queue messages. Repeated confirmations return the recorded captured or review result. If queue completion fails, the API returns 503; capture may already be committed, so retry confirmation. If messages have disappeared or settlement succeeded but the SQL update failed, manual reconciliation may be required.
+
+`GET /bookings/{id}/checkout` returns the current payment status, amount and GBP currency, or 404 if no payment exists. All reservation and checkout endpoints return 404 outside Development.
 
 ## Bookings
 
@@ -33,7 +38,10 @@ Booking-specific contracts and repositories are colocated under `Bookings`; the 
 
 ## Limitations
 
-Reservation and checkout are currently a **Development-only simulation**. 
+Reservation and checkout are currently a **Development-only simulation**.
 They accept caller-supplied seat IDs and prices, do not call a payment provider, and are not suitable for real payments or production reservations.
 The API does not authenticate capture confirmations or verify provider events. No provider webhook or BFF integration is implemented; the API has no authentication and must not be exposed publicly.
+
+The Service Bus emulator does not preserve messages across container restarts and limits their lifetime. Lost or expired messages are not automatically republished after publication is recorded, and a recorded publication does not prove a message remains on the queue. A queue message does not extend the five-minute seat hold or guarantee fulfillment. The outbox migration schedules legacy authorized, `CAPTURE_PENDING` and `READY_FOR_CAPTURE` payments without recorded queue publication; the legacy statuses do not prove capture.
+
 See the repository's [Service Bus and checkout documentation](../../README.md#service-bus-emulator) for configuration, example requests and further limitations.

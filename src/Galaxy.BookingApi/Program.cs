@@ -28,6 +28,7 @@ await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbCont
     services.AddScoped<IReservationService, ReservationService>();
     services.AddScoped<ICheckoutService, CheckoutService>();
     services.AddScoped<ICheckoutQueue, CheckoutQueue>();
+    services.AddScoped<ICheckoutOutboxPublisher, CheckoutOutboxPublisher>();
 
     // Expose the same singleton through both interfaces: application code can request the managed
     // handler, while ASP.NET Core's exception-handling pipeline discovers it as IExceptionHandler.
@@ -37,11 +38,12 @@ await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbCont
 {
     if (builder.Environment.IsDevelopment())
     {
-        // The singleton hosted service creates a scope for each expiry pass so the worker and
-        // its DbContext have scoped lifetimes. Both hosted-service registrations share one instance.
-        builder.Services.AddScoped<ICheckoutWorker, CheckoutWorker>();
-        builder.Services.AddSingleton<ICheckoutHostedService, CheckoutHostedService>();
-        builder.Services.AddHostedService(provider => provider.GetRequiredService<ICheckoutHostedService>());
+        // Each hosted service creates a scope for its worker and DbContext on each pass.
+        builder.Services.AddScoped<IReservationExpiryWorker, ReservationExpiryWorker>();
+        builder.Services.AddSingleton<IReservationExpiryHostedService, ReservationExpiryHostedService>();
+        builder.Services.AddSingleton<ICheckoutOutboxHostedService, CheckoutOutboxHostedService>();
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<IReservationExpiryHostedService>());
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<ICheckoutOutboxHostedService>());
     }
 
     if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("sbemulatorns")))

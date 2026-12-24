@@ -11,6 +11,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     public DbSet<CheckoutReservation> CheckoutReservations => Set<CheckoutReservation>();
     public DbSet<CheckoutReservationSeat> CheckoutReservationSeats => Set<CheckoutReservationSeat>();
     public DbSet<CheckoutPayment> CheckoutPayments => Set<CheckoutPayment>();
+    public DbSet<CheckoutOutboxMessage> CheckoutOutboxMessages => Set<CheckoutOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +65,15 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.Amount).HasColumnType("decimal(8,2)");
             entity.HasOne<CheckoutReservation>().WithOne().HasForeignKey<CheckoutPayment>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CheckoutOutboxMessage>(entity =>
+        {
+            entity.ToTable("CheckoutOutboxMessages", Schema);
+            entity.HasKey(e => e.BookingId);
+            entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.LastError).HasMaxLength(100);
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
+            entity.HasOne<CheckoutPayment>().WithOne().HasForeignKey<CheckoutOutboxMessage>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

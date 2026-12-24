@@ -5,10 +5,10 @@ using OpenTelemetry.Trace;
 
 namespace Galaxy.BookingApi.Checkout;
 
-/// <summary>Hosts the checkout worker for the lifetime of the application.</summary>
-public sealed class CheckoutHostedService(
+/// <summary>Hosts the reservation expiry worker for the lifetime of the application.</summary>
+public sealed class ReservationExpiryHostedService(
     IServiceScopeFactory scopes,
-    ILogger<CheckoutHostedService> logger) : BackgroundService, ICheckoutHostedService
+    ILogger<ReservationExpiryHostedService> logger) : BackgroundService, IReservationExpiryHostedService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
@@ -17,7 +17,7 @@ public sealed class CheckoutHostedService(
     /// This method is called when the IHostedService starts.The implementation should return a task that represents the lifetime of the long running operation(s) being performed.
     /// </summary>
     /// <param name="stoppingToken">Signals that the host is stopping and work should be cancelled.</param>
-    /// <returns>A task representing the lifetime of the checkout background operation.</returns>
+    /// <returns>A task representing the lifetime of the reservation expiry background operation.</returns>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -30,7 +30,7 @@ public sealed class CheckoutHostedService(
                 {
                     // Each pass gets a scoped worker and DbContext.
                     await using var scope = scopes.CreateAsyncScope();
-                    await scope.ServiceProvider.GetRequiredService<ICheckoutWorker>().ExpireReservationsAsync(stoppingToken);
+                    await scope.ServiceProvider.GetRequiredService<IReservationExpiryWorker>().ExpireReservationsAsync(stoppingToken);
                 }
                 // Log expected database failures and retry on a later tick.
                 catch (SqlException exception)

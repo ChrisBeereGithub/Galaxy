@@ -27,10 +27,10 @@ public sealed class CheckoutController(ICheckoutService checkout, IWebHostEnviro
     /// <param name="request">The simulated outcome: <c>success</c> or <c>authorization_declined</c>.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>
-    /// The payment result with 200; 400 for an invalid outcome, 409 if checkout is unavailable,
-    /// 503 if queue publication fails, or 404 outside Development.
+    /// The payment result with 202 for an authorized payment or 200 for another existing or declined result;
+    /// 400 for an invalid outcome, 409 if checkout is unavailable, or 404 outside Development.
     /// </returns>
-    /// <remarks>Authorization does not capture payment. A failed queue publication requires the client to retry checkout.</remarks>
+    /// <remarks>Authorization does not capture payment. Queue publication is attempted immediately and retried in the background if needed.</remarks>
     [HttpPost]
     public async Task<ActionResult<CheckoutResult>> Authorize(int bookingId, SimulatedCheckoutRequest request, CancellationToken cancellationToken)
     {
@@ -40,21 +40,15 @@ public sealed class CheckoutController(ICheckoutService checkout, IWebHostEnviro
             return BadRequest(new ProblemDetails { Title = "Invalid simulated outcome", Detail = "Use success or authorization_declined.", Status = 400 });
         }
 
-        try
+        var (result, error) = await checkout.AuthorizeAsync(bookingId, request.Outcome, cancellationToken);
+        if (result is null)
         {
-            var (result, error) = await checkout.AuthorizeAsync(bookingId, request.Outcome, cancellationToken);
-            if (result is null)
-            {
-                return Conflict(new ProblemDetails { Title = "Checkout unavailable", Detail = error, Status = 409 });
-            }
+            return Conflict(new ProblemDetails { Title = "Checkout unavailable", Detail = error, Status = 409 });
+        }
 
-            return Ok(result);
-        }
-        catch (ServiceBusException exception)
-        {
-            logger.LogError(exception, "Unable to publish checkout for booking {BookingId}.", bookingId);
-            return Problem("The checkout could not be queued. Retry this checkout request.", statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
+        return result.Status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE"
+            ? AcceptedAtAction(nameof(Get), new { bookingId }, result)
+            : Ok(result);
     }
 
     /// <summary>Checks whether an authorized booking is currently ready for an external payment capture.</summary>

@@ -76,6 +76,49 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.ToTable("Bookings", "booking");
                 });
 
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutOutboxMessage", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("CheckoutOutboxMessages", "booking");
+                });
+
             modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
                 {
                     b.Property<int>("BookingId")
@@ -191,6 +234,15 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .HasDatabaseName("IX_SeatBookings_BookingId");
 
                     b.ToTable("ShowtimeSeatBookings", "booking");
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutOutboxMessage", b =>
+                {
+                    b.HasOne("Galaxy.BookingApi.Data.CheckoutPayment", null)
+                        .WithOne()
+                        .HasForeignKey("Galaxy.BookingApi.Data.CheckoutOutboxMessage", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
