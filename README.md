@@ -49,16 +49,15 @@ dotnet user-secrets set "ConnectionStrings:GalaxyCustomer" "<customer connection
 
 The connection strings must specify `Database=Galaxy` and the appropriate service credentials. The Fulfilment API retains the `GalaxyCustomer` connection-string key so existing AppHost secrets continue to work. User secrets are local to the current user and are not an encrypted production secret store. For direct execution of an individual API without Aspire, supply its connection string as `ConnectionStrings__Galaxy`; a separately run BFF uses `FULFILMENT_API_URL` for the fulfilment service.
 
-For SMTP testing, create a [Mailtrap Email Sandbox](https://docs.mailtrap.io/email-sandbox/overview) and configure its SMTP integration in the **Fulfilment API's** user-secrets store (separate from the AppHost's store). Replace the placeholders with your sandbox credentials; never commit them:
+To send email using [Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP), configure the **Fulfilment API's** user-secrets store (separate from the AppHost's store). Enable transactional sending and use a sender verified with Brevo. Set the SMTP server, sender and login as follows:
 
 ```powershell
-dotnet user-secrets set "Smtp:Host" "sandbox.smtp.mailtrap.io" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
-dotnet user-secrets set "Smtp:From" "test@example.com" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
-dotnet user-secrets set "Smtp:Username" "<sandbox username>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
-dotnet user-secrets set "Smtp:Password" "<sandbox password>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:Host" "smtp-relay.brevo.com" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:From" "<verified sender email>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:Username" "<Brevo SMTP login>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
 ```
 
-The Fulfilment API loads its user secrets in Development, both directly and when launched by Aspire. Restart it after changing the settings. Port 587, STARTTLS and a 30-second timeout are the defaults; `Smtp:Port`, `Smtp:EnableSsl` and `Smtp:TimeoutSeconds` can be set to override them. `Smtp:Username` and `Smtp:Password` must be supplied together; authentication requires TLS. For an unauthenticated local test server only, set `Smtp:EnableSsl` to `false`. Implicit TLS on port 465 is not supported. Mailtrap Sandbox captures messages instead of delivering them, but receives their contents; use test customer data. User secrets are not encrypted; use an appropriate secret store outside local development.
+Add the Brevo **SMTP key** as `Smtp:Password` in the Fulfilment API's user secrets; do not commit it, share it, or put it in shell command history. The Fulfilment API loads its user secrets in Development, both directly and when launched by Aspire. Restart it after changing the settings. Port 587, STARTTLS and a 30-second timeout are the defaults; `Smtp:Port`, `Smtp:EnableSsl` and `Smtp:TimeoutSeconds` can be set to override them. `Smtp:Username` and `Smtp:Password` must be supplied together; authentication requires TLS. For an unauthenticated local test server only, set `Smtp:EnableSsl` to `false`. Implicit TLS on port 465 is not supported. User secrets are not encrypted; use an appropriate secret store outside local development. Brevo can send to real recipients: use only intended test recipients and content.
 
 In Development, the BFF can call the Fulfilment API directly at `POST /fulfilment/email` with JSON such as `{"customerId":1,"subject":"Booking confirmation","body":"Your booking is confirmed."}`. The customer must already exist; the API looks up its email address and returns 404 if the customer is missing. A 204 means the SMTP server accepted the message, not that it was delivered. Invalid requests return 400; SMTP failures or timeouts return 503 and the message may already have been accepted, so retries can send duplicates. The endpoint returns 404 for valid requests outside Development. It is unauthenticated, accepts arbitrary content, and must not be exposed publicly. It does not validate payment, create tickets, provide delivery guarantees or implement idempotency. The BFF does not call it yet.
 
@@ -140,6 +139,14 @@ dotnet ef migrations has-pending-model-changes --project src\Galaxy.BookingApi -
 
 To record **only** the reviewed booking baseline manually, use `dotnet ef database update InitialBaseline --project src\Galaxy.BookingApi --context BookingDbContext`. For other projects use their own credentials, contexts and baseline names; follow the separate Fulfilment steps below. This changes the migration history; normally application startup applies pending migrations automatically. Clear the shell variable afterward with `Remove-Item Env:\ConnectionStrings__Galaxy`. Create later migrations with `dotnet ef migrations add <Name> --project src\Galaxy.BookingApi --context BookingDbContext` and review their generated SQL before applying or deploying them.
 
+### Fulfilment rebaseline
+
+The Fulfilment API uses `fulfilment.__EFMigrationsHistory` and the `20261224153700_InitialFulfilmentBaseline` migration. This baseline requires an existing `fulfilment.Customers` table; it checks only that the table exists and does not create, rename or transfer it.
+
+Before applying it to a database using the old `customer` schema, stop the API and back up the database. Inspect the customer tables and both schemas' migration histories, and verify that `fulfilment.Customers` matches `FulfilmentDbContext`, including columns, computed values, keys, constraints, indexes and data. If the table remains under `customer` or multiple customer tables exist, review dependencies and resolve the schema and data differences before recording the baseline; the application does not move them automatically.
+
+With the API stopped and `ConnectionStrings__Galaxy` set to the Fulfilment database, run `dotnet ef database update 20261224153700_InitialFulfilmentBaseline --project src\Galaxy.FulfilmentApi --context FulfilmentDbContext`. Verify the new ID is recorded in `fulfilment.__EFMigrationsHistory` and the data is intact. Remove any legacy history table only after confirming its ownership and the new baseline; do not drop the old schema without checking for other needed objects. Restart the API and verify startup.
+
 `NormalizedEmail` is SQL-computed; the cinema geography `Coordinates` column and its spatial index are deliberately not mapped. JSON columns use SQL Server's native `json` type. The existing `UpdatedAt` columns have insert defaults but no update triggers; applications must set them on updates unless a separate database mechanism is added. Several database uniqueness rules are SQL unique constraints whereas the supplied EF model describes unique indexes; EF also conventionally models an index on pricing's ticket-zone foreign key that is absent in the existing database. Review and adjust future migrations involving these objects, the unmapped spatial column, or other database-only objects manually. Schema and migration history locations are fixed in the contexts and configuration.
 
 ## REST endpoints
@@ -150,7 +157,7 @@ The general aggregate APIs expose `GET`, `POST`, `PUT`, `PATCH` and `DELETE` end
 | --- | --- |
 | `GET /{resource}?page=1&pageSize=50` | Paged list ordered by key; `pageSize` 1-100, `page` 1-100000. Accepts the filters below; `totalCount` reflects the filtered set. |
 | `GET /{resource}/{id}` | Single item; 404 if absent. |
-| `GET /{resource}/batch?ids=1&ids=2` | Up to 100 distinct ids; missing ids are omitted from the result. |
+| `GET /{resource}/batch?ids=1&ids=2` | Up to 100 supplied ids, including duplicates; duplicate and missing ids are omitted from the result. |
 | `POST /{resource}` | Creates a row; 201 with a `Location` header and the created DTO. |
 | `PUT /{resource}/{id}` | Replaces all mutable fields; 404 if absent. |
 | `PATCH /{resource}/{id}` | Partial update: omitted or `null` fields are left unchanged (a field cannot be set to `null` through `PATCH`; use `PUT`); 404 if absent. |
