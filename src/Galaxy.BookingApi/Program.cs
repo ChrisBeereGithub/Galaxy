@@ -1,15 +1,11 @@
 using Galaxy.BookingApi.Bookings;
-using Galaxy.BookingApi.Bookings.Contracts;
 using Galaxy.BookingApi.Bookings.Interfaces;
-using Galaxy.BookingApi.Bookings.Repositories;
 using Galaxy.BookingApi.Checkout;
 using Galaxy.BookingApi.Checkout.Interfaces;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Reservations;
 using Galaxy.BookingApi.Reservations.Interfaces;
 using Galaxy.ServiceDefaults;
-using Galaxy.ServiceDefaults.Reads.Repository;
-using Galaxy.ServiceDefaults.Writes.Repository;
 using Microsoft.AspNetCore.Diagnostics;
 
 // RunAsync invokes the builder callback first, then registers BookingDbContext with AddDbContext
@@ -19,11 +15,7 @@ using Microsoft.AspNetCore.Diagnostics;
 // applies migrations and starts it.
 await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbContext.Schema, services =>
 {
-    // These mappings tell DI which implementation to construct when a consumer requests each
-    // repository or application-service interface. Scoped instances are reused within a scope
-    // (normally an HTTP request) and receive that scope's BookingDbContext.
-    services.AddScoped<IReadRepository<int, BookingDto, BookingFilter>, BookingReadRepository>();
-    services.AddScoped<IWriteRepository<int, BookingDto, BookingRequest, BookingRequest, BookingPatch>, BookingWriteRepository>();
+    // Scoped application services share the BookingDbContext within each request.
     services.AddScoped<IBookingService, BookingService>();
     services.AddScoped<IReservationService, ReservationService>();
     services.AddScoped<ICheckoutService, CheckoutService>();

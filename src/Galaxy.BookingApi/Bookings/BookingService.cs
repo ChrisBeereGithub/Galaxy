@@ -1,10 +1,9 @@
 using System.Data;
+using System.Linq.Expressions;
 using Galaxy.BookingApi.Bookings.Interfaces;
 using Galaxy.BookingApi.Bookings.Contracts;
 using Galaxy.BookingApi.Data;
 using Galaxy.ServiceDefaults.Reads;
-using Galaxy.ServiceDefaults.Reads.Repository;
-using Galaxy.ServiceDefaults.Writes.Repository;
 using Microsoft.EntityFrameworkCore;
 
 namespace Galaxy.BookingApi.Bookings;
@@ -30,11 +29,14 @@ namespace Galaxy.BookingApi.Bookings;
 /// valid requests and pagination values. Database errors and cancellation propagate to the caller.
 /// </para>
 /// </remarks>
-public sealed class BookingService(
-    IReadRepository<int, BookingDto, BookingFilter> reader,
-    IWriteRepository<int, BookingDto, BookingRequest, BookingRequest, BookingPatch> writer,
-    BookingDbContext db) : IBookingService
+public sealed class BookingService(BookingDbContext db) : IBookingService
 {
+    private static readonly Expression<Func<Booking, BookingDto>> Projection = e =>
+        new BookingDto(e.BookingId, e.BookingReference, e.CustomerId, e.ShowtimeId, e.Status,
+            e.TotalAmount, e.ExpiresAt, e.CreatedAt,
+            e.SeatBookings.OrderBy(s => s.SeatId)
+                .Select(s => new SeatBookingDto(s.SeatId, s.TicketCategory, s.PricePaid, s.Status)).ToList());
+
     /// <summary>Gets a filtered page of bookings ordered by booking identifier.</summary>
     /// <param name="filter">Customer and showtime identifiers, status and booking reference used to narrow the results.</param>
     /// <param name="page">The one-based page number.</param>
@@ -43,7 +45,10 @@ public sealed class BookingService(
     /// <returns>The matching page, its page information and the total matching booking count.</returns>
     public async Task<PagedResult<BookingDto>> ListAsync(BookingFilter filter, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var (items, total) = await reader.GetPageAsync(filter, (page - 1) * pageSize, pageSize, cancellationToken);
+        var query = ApplyFilter(db.Bookings.AsNoTracking(), filter);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderBy(b => b.BookingId).Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(Projection).ToListAsync(cancellationToken);
         return new PagedResult<BookingDto>(items, page, pageSize, total);
     }
 
@@ -51,25 +56,33 @@ public sealed class BookingService(
     /// <param name="ids">The identifiers to look up; duplicate identifiers are ignored.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>Existing bookings ordered by booking identifier; identifiers not found are omitted.</returns>
-    public Task<IReadOnlyList<BookingDto>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
-        reader.GetByIdsAsync(ids.Distinct().ToList(), cancellationToken);
+    public async Task<IReadOnlyList<BookingDto>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    {
+        var keys = ids.Distinct().ToList();
+        return await db.Bookings.AsNoTracking().Where(b => keys.Contains(b.BookingId))
+            .OrderBy(b => b.BookingId).Select(Projection).ToListAsync(cancellationToken);
+    }
 
     /// <summary>Gets a booking and its seat bookings by identifier.</summary>
     /// <param name="id">The booking identifier.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The booking, or <see langword="null"/> if it does not exist.</returns>
-    public async Task<BookingDto?> GetAsync(int id, CancellationToken cancellationToken)
-    {
-        var items = await reader.GetByIdsAsync([id], cancellationToken);
-        return items.Count == 0 ? null : items[0];
-    }
+    public Task<BookingDto?> GetAsync(int id, CancellationToken cancellationToken) =>
+        db.Bookings.AsNoTracking().Where(b => b.BookingId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>Creates a booking header without creating a reservation or seat bookings.</summary>
     /// <param name="request">The reference, customer, showtime, status, total and expiry for the new booking.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The persisted booking, read back with its database-generated values.</returns>
-    public Task<BookingDto> CreateAsync(BookingRequest request, CancellationToken cancellationToken) =>
-        writer.CreateAsync(request, cancellationToken);
+    public async Task<BookingDto> CreateAsync(BookingRequest request, CancellationToken cancellationToken)
+    {
+        var booking = new Booking();
+        ApplyUpdate(booking, request);
+        db.Bookings.Add(booking);
+        await db.SaveChangesAsync(cancellationToken);
+        return await GetAsync(booking.BookingId, cancellationToken)
+            ?? throw new InvalidOperationException("The created row could not be read back.");
+    }
 
     /// <summary>Replaces the writable header fields of an existing booking.</summary>
     /// <param name="id">The booking identifier.</param>
@@ -78,7 +91,7 @@ public sealed class BookingService(
     /// <returns>The updated booking, or <see langword="null"/> if it does not exist.</returns>
     /// <exception cref="ManagedBookingConflictException">The booking has an associated checkout reservation.</exception>
     public Task<BookingDto?> UpdateAsync(int id, BookingRequest request, CancellationToken cancellationToken) =>
-        GuardWriteAsync(id, () => writer.UpdateAsync(id, request, cancellationToken), cancellationToken);
+        GuardWriteAsync(id, () => UpdateBookingAsync(id, booking => ApplyUpdate(booking, request), cancellationToken), cancellationToken);
 
     /// <summary>Updates the supplied non-null header fields of an existing booking.</summary>
     /// <param name="id">The booking identifier.</param>
@@ -87,7 +100,7 @@ public sealed class BookingService(
     /// <returns>The updated booking, or <see langword="null"/> if it does not exist.</returns>
     /// <exception cref="ManagedBookingConflictException">The booking has an associated checkout reservation.</exception>
     public Task<BookingDto?> PatchAsync(int id, BookingPatch patch, CancellationToken cancellationToken) =>
-        GuardWriteAsync(id, () => writer.PatchAsync(id, patch, cancellationToken), cancellationToken);
+        GuardWriteAsync(id, () => UpdateBookingAsync(id, booking => ApplyPatch(booking, patch), cancellationToken), cancellationToken);
 
     /// <summary>Deletes an existing booking that is not managed by the reservation flow.</summary>
     /// <param name="id">The booking identifier.</param>
@@ -95,7 +108,14 @@ public sealed class BookingService(
     /// <returns><see langword="true"/> if the booking was deleted; otherwise, <see langword="false"/>.</returns>
     /// <exception cref="ManagedBookingConflictException">The booking has an associated checkout reservation.</exception>
     public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken) =>
-        GuardWriteAsync(id, () => writer.DeleteAsync(id, cancellationToken), cancellationToken);
+        GuardWriteAsync(id, async () =>
+        {
+            var booking = await db.Bookings.FindAsync([id], cancellationToken);
+            if (booking is null) return false;
+            db.Bookings.Remove(booking);
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
 
     private async Task<T> GuardWriteAsync<T>(int id, Func<Task<T>> write, CancellationToken cancellationToken)
     {
@@ -108,5 +128,51 @@ public sealed class BookingService(
         var result = await write();
         await transaction.CommitAsync(cancellationToken);
         return result;
+    }
+
+    private async Task<BookingDto?> UpdateBookingAsync(int id, Action<Booking> apply, CancellationToken cancellationToken)
+    {
+        var booking = await db.Bookings.FindAsync([id], cancellationToken);
+        if (booking is null) return null;
+        apply(booking);
+        await db.SaveChangesAsync(cancellationToken);
+        return await GetAsync(id, cancellationToken);
+    }
+
+    private static IQueryable<Booking> ApplyFilter(IQueryable<Booking> query, BookingFilter filter)
+    {
+        if (filter.CustomerIds is { Length: > 0 } customers)
+        {
+            var customerIds = customers.ToList();
+            query = query.Where(b => customerIds.Contains(b.CustomerId));
+        }
+        if (filter.ShowtimeIds is { Length: > 0 } showtimes)
+        {
+            var showtimeIds = showtimes.ToList();
+            query = query.Where(b => showtimeIds.Contains(b.ShowtimeId));
+        }
+        if (filter.Status is { } status) query = query.Where(b => b.Status == status);
+        if (filter.BookingReference is { } reference) query = query.Where(b => b.BookingReference == reference);
+        return query;
+    }
+
+    private static void ApplyUpdate(Booking booking, BookingRequest request)
+    {
+        booking.BookingReference = request.BookingReference;
+        booking.CustomerId = request.CustomerId;
+        booking.ShowtimeId = request.ShowtimeId;
+        booking.Status = request.Status;
+        booking.TotalAmount = request.TotalAmount;
+        booking.ExpiresAt = request.ExpiresAt;
+    }
+
+    private static void ApplyPatch(Booking booking, BookingPatch patch)
+    {
+        booking.BookingReference = patch.BookingReference ?? booking.BookingReference;
+        booking.CustomerId = patch.CustomerId ?? booking.CustomerId;
+        booking.ShowtimeId = patch.ShowtimeId ?? booking.ShowtimeId;
+        booking.Status = patch.Status ?? booking.Status;
+        booking.TotalAmount = patch.TotalAmount ?? booking.TotalAmount;
+        booking.ExpiresAt = patch.ExpiresAt ?? booking.ExpiresAt;
     }
 }
