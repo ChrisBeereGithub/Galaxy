@@ -22,7 +22,7 @@ namespace Galaxy.LocationApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("cinemas")]
-public sealed class CinemasController(ILocationService service)
+public sealed class CinemasController(ICinemasEntityService service)
     : ControllerBase, IRestController<int, CinemaDto, CinemaFilter, CinemaRequest, CinemaRequest, CinemaPatch>
 {
     [HttpGet]

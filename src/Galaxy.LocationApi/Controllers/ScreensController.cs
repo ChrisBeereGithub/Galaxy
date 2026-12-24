@@ -22,7 +22,7 @@ namespace Galaxy.LocationApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("screens")]
-public sealed class ScreensController(ILocationService service)
+public sealed class ScreensController(IScreenEntityService service)
     : ControllerBase, IRestController<int, ScreenDto, ScreenFilter, ScreenRequest, ScreenRequest, ScreenPatch>
 {
     [HttpGet]

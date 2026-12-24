@@ -21,7 +21,7 @@ namespace Galaxy.LocationApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("seat-matrix-templates")]
-public sealed class SeatMatrixTemplatesController(ILocationService service)
+public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityService service)
     : ControllerBase, IRestController<int, SeatMatrixTemplateDto, NoFilter, SeatMatrixTemplateRequest, SeatMatrixTemplateRequest, SeatMatrixTemplatePatch>
 {
     [HttpGet]

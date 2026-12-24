@@ -1,10 +1,10 @@
-using Galaxy.BookingApi.Bookings;
-using Galaxy.BookingApi.Bookings.Interfaces;
 using Galaxy.BookingApi.Checkout;
 using Galaxy.BookingApi.Checkout.Interfaces;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Reservations;
 using Galaxy.BookingApi.Reservations.Interfaces;
+using Galaxy.BookingApi.Services;
+using Galaxy.BookingApi.Services.Interfaces;
 using Galaxy.ServiceDefaults;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -16,22 +16,25 @@ using Microsoft.AspNetCore.Diagnostics;
 await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbContext.Schema, services =>
 {
     // Scoped application services share the BookingDbContext within each request.
-    services.AddScoped<IBookingService, BookingService>();
-    services.AddScoped<IReservationService, ReservationService>();
-    services.AddScoped<ICheckoutService, CheckoutService>();
-    services.AddScoped<ICheckoutQueue, CheckoutQueue>();
-    services.AddScoped<ICheckoutOutboxPublisher, CheckoutOutboxPublisher>();
+    services.AddScoped<IBookingEntityService, BookingEntityService>();
+    services.AddScoped<IReservationEntityService, ReservationEntityService>();
+    services.AddScoped<ICheckoutPaymentEntityService, CheckoutPaymentEntityService>();
+    services.AddScoped<IReservationDomainService, ReservationDomainService>();
+    services.AddScoped<ICheckoutDomainService, CheckoutDomainService>();
+    services.AddScoped<CheckoutFulfillmentPolicy>();
+    services.AddScoped<ICheckoutQueueService, CheckoutQueueService>();
+    services.AddScoped<ICheckoutOutboxPublisherService, CheckoutOutboxPublisherService>();
 
     // Expose the same singleton through both interfaces: application code can request the managed
     // handler, while ASP.NET Core's exception-handling pipeline discovers it as IExceptionHandler.
-    services.AddSingleton<IManagedBookingConflictHandler, ManagedBookingConflictHandler>();
-    services.AddSingleton<IExceptionHandler>(provider => provider.GetRequiredService<IManagedBookingConflictHandler>());
+    services.AddSingleton<IManagedBookingConflictHandlerService, ManagedBookingConflictHandlerService>();
+    services.AddSingleton<IExceptionHandler>(provider => provider.GetRequiredService<IManagedBookingConflictHandlerService>());
 }, builder =>
 {
     if (builder.Environment.IsDevelopment())
     {
         // Each hosted service creates a scope for its worker and DbContext on each pass.
-        builder.Services.AddScoped<IReservationExpiryWorker, ReservationExpiryWorker>();
+        builder.Services.AddScoped<IReservationExpiryWorkerService, ReservationExpiryWorkerService>();
         builder.Services.AddSingleton<IReservationExpiryHostedService, ReservationExpiryHostedService>();
         builder.Services.AddSingleton<ICheckoutOutboxHostedService, CheckoutOutboxHostedService>();
         builder.Services.AddHostedService(provider => provider.GetRequiredService<IReservationExpiryHostedService>());

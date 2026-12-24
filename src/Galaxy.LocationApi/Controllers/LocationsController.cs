@@ -21,7 +21,7 @@ namespace Galaxy.LocationApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("locations")]
-public sealed class LocationsController(ILocationService service)
+public sealed class LocationsController(ILocationEntityService service)
     : ControllerBase, IRestController<int, LocationDto, LocationFilter, LocationRequest, LocationRequest, LocationPatch>
 {
     [HttpGet]
