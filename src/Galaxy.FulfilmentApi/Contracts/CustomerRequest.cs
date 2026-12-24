@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Galaxy.CustomerApi.Contracts;
+namespace Galaxy.FulfilmentApi.Contracts;
 
 public sealed record CustomerRequest(
     [Required, EmailAddress, StringLength(255, MinimumLength = 3)] string Email,

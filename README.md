@@ -10,8 +10,8 @@ React / Vite frontend
     -> Next.js BFF
       -> Location API  -> Galaxy database: location schema
       -> Booking API   -> Galaxy database: booking schema
-      -> Showtime API  -> Galaxy database: showtime schema
-      -> Customer API  -> Galaxy database: customer schema
+      -> Showtime API    -> Galaxy database: showtime schema
+      -> Fulfilment API -> Galaxy database: fulfilment schema
 
 Booking API <-> Service Bus emulator: booking-checkout queue
 -> dedicated emulator SQL Server container
@@ -19,9 +19,11 @@ Booking API <-> Service Bus emulator: booking-checkout queue
 Sanity Studio -> Sanity Content Lake <- Sanity example web app
 ```
 
-Aspire starts the frontend, gateway, BFF, APIs and Service Bus emulator. The four APIs share an external SQL Server database but have separate logins, EF Core contexts, fixed schemas and migration histories. The application does not provision the database or schemas. The emulator's SQL Server container is separate from the application database.
+Aspire starts the frontend, gateway, BFF, APIs and Service Bus emulator. The four APIs share an external SQL Server database but have separate logins, EF Core contexts, schemas and migration histories. The database and baseline schemas must already exist; migrations can create schemas for later changes. The emulator's SQL Server container is separate from the application database.
 
 The frontend currently calls `GET /api/status`; the BFF aggregates each API's `/status` response. The Booking API also exposes a development-only reservation and checkout simulation: checkout saves an outbox entry and immediately attempts publication to the session-enabled queue, readiness checks fulfillment, and capture confirmation completes the booking's queued messages. The BFF booking routes and payment-provider webhook are not implemented. See [Simulated reservation and checkout](#simulated-reservation-and-checkout) for the sequence and its limitations.
+
+The intended flow is for the BFF to call the Fulfilment API for a booking after successful payment confirmation. The Fulfilment API exposes a development-only email endpoint, but it does not issue tickets or check bookings and the BFF handoff is not implemented. The checkout simulation can return `CAPTURE_REVIEW` rather than a confirmed booking, so a successful HTTP response alone is not evidence that a booking is ready for fulfilment. A real integration will need verified payment confirmation, authentication, idempotency and reliable retries.
 
 Sanity Studio and the separate example web app use Sanity Content Lake directly and run outside the main Aspire stack. The intended BFF integration with Sanity is not yet implemented.
 
@@ -32,7 +34,7 @@ The local gateway is a YARP reverse proxy, **not** Azure API Management (APIM). 
 - .NET 10 SDK or a newer SDK that can target .NET 10; .NET 10 runtime.
 - Node.js 22.12+ (or a newer supported release) and npm. Check the current Node requirements of Next.js and Vite before upgrading.
 - Docker Desktop running Linux containers for the Service Bus emulator and its dedicated SQL Server container. Running the AppHost accepts the [Service Bus emulator license](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt) and [SQL Server Linux license](https://go.microsoft.com/fwlink/?LinkId=746388). Ensure Docker has sufficient memory and disk space for both containers.
-- A separate running SQL Server with a `Galaxy` database and `location`, `booking`, `showtime` and `customer` schemas. The configured service logins need permission to connect to the database and access their own schemas.
+- A separate running SQL Server with a `Galaxy` database and `location`, `booking`, `showtime` and `fulfilment` schemas, including the existing `fulfilment.Customers` table. The configured service logins need access and migration permissions for their schemas. See the [fulfilment rebaseline](#fulfilment-rebaseline) before upgrading a database that still uses the legacy `customer` schema.
 
 ## Run locally
 
@@ -45,7 +47,20 @@ dotnet user-secrets set "ConnectionStrings:GalaxyShowtime" "<showtime connection
 dotnet user-secrets set "ConnectionStrings:GalaxyCustomer" "<customer connection string>" --project src\Galaxy.AppHost\Galaxy.AppHost.csproj
 ```
 
-The connection strings must specify `Database=Galaxy` and the appropriate service credentials. User secrets are local to the current user and are not an encrypted production secret store. For direct execution of an individual API without Aspire, supply its connection string as `ConnectionStrings__Galaxy`.
+The connection strings must specify `Database=Galaxy` and the appropriate service credentials. The Fulfilment API retains the `GalaxyCustomer` connection-string key so existing AppHost secrets continue to work. User secrets are local to the current user and are not an encrypted production secret store. For direct execution of an individual API without Aspire, supply its connection string as `ConnectionStrings__Galaxy`; a separately run BFF uses `FULFILMENT_API_URL` for the fulfilment service.
+
+For SMTP testing, create a [Mailtrap Email Sandbox](https://docs.mailtrap.io/email-sandbox/overview) and configure its SMTP integration in the **Fulfilment API's** user-secrets store (separate from the AppHost's store). Replace the placeholders with your sandbox credentials; never commit them:
+
+```powershell
+dotnet user-secrets set "Smtp:Host" "sandbox.smtp.mailtrap.io" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:From" "test@example.com" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:Username" "<sandbox username>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+dotnet user-secrets set "Smtp:Password" "<sandbox password>" --project src\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj
+```
+
+The Fulfilment API loads its user secrets in Development, both directly and when launched by Aspire. Restart it after changing the settings. Port 587, STARTTLS and a 30-second timeout are the defaults; `Smtp:Port`, `Smtp:EnableSsl` and `Smtp:TimeoutSeconds` can be set to override them. `Smtp:Username` and `Smtp:Password` must be supplied together; authentication requires TLS. For an unauthenticated local test server only, set `Smtp:EnableSsl` to `false`. Implicit TLS on port 465 is not supported. Mailtrap Sandbox captures messages instead of delivering them, but receives their contents; use test customer data. User secrets are not encrypted; use an appropriate secret store outside local development.
+
+In Development, the BFF can call the Fulfilment API directly at `POST /fulfilment/email` with JSON such as `{"customerId":1,"subject":"Booking confirmation","body":"Your booking is confirmed."}`. The customer must already exist; the API looks up its email address and returns 404 if the customer is missing. A 204 means the SMTP server accepted the message, not that it was delivered. Invalid requests return 400; SMTP failures or timeouts return 503 and the message may already have been accepted, so retries can send duplicates. The endpoint returns 404 for valid requests outside Development. It is unauthenticated, accepts arbitrary content, and must not be exposed publicly. It does not validate payment, create tickets, provide delivery guarantees or implement idempotency. The BFF does not call it yet.
 
 From the repository root:
 
@@ -113,7 +128,7 @@ The BFF test covers successful aggregation, a missing service URL and an upstrea
 
 ## EF Core and migrations
 
-Each API has an `InitialBaseline` migration and model snapshot for an **already provisioned** database. A baseline checks that its tables exist, but does not create them or validate their columns, indexes, constraints or data. It cannot provision a new database. Pending migrations are applied automatically when each API starts. Before recording a baseline or later migration in any environment, independently verify that its schema matches the intended model and back up the database. EF creates and writes the schema-specific `__EFMigrationsHistory` table when the migration is applied. The configured runtime login therefore needs schema DDL and migration-history permissions.
+Each API has a baseline migration and model snapshot for an **already provisioned** database. A baseline checks that its tables exist, but does not create them or validate their columns, indexes, constraints or data. It cannot provision a new database. Pending migrations are applied automatically when each API starts. Before recording a baseline or later migration in any environment, independently verify that its schema matches the intended model and back up the database. EF creates and writes the schema-specific `__EFMigrationsHistory` table when the migration is applied. The configured runtime login therefore needs schema DDL and migration-history permissions.
 
 Restore the local EF tool with `dotnet tool restore`. Design-time factories read `ConnectionStrings__Galaxy` from the environment, rather than automatically using the AppHost's user secrets. For example, with a suitably privileged connection configured for the current shell, inspect the booking baseline script and model status:
 
@@ -123,9 +138,9 @@ dotnet ef migrations script --project src\Galaxy.BookingApi --context BookingDbC
 dotnet ef migrations has-pending-model-changes --project src\Galaxy.BookingApi --context BookingDbContext
 ```
 
-To record **only** the reviewed baseline manually, use `dotnet ef database update InitialBaseline --project src\Galaxy.BookingApi --context BookingDbContext`. Repeat for the other projects using their own credentials and contexts. This changes the migration history; normally application startup applies pending migrations automatically. Clear the shell variable afterward with `Remove-Item Env:\ConnectionStrings__Galaxy`. Create later migrations with `dotnet ef migrations add <Name> --project src\Galaxy.BookingApi --context BookingDbContext` and review their generated SQL before applying or deploying them.
+To record **only** the reviewed booking baseline manually, use `dotnet ef database update InitialBaseline --project src\Galaxy.BookingApi --context BookingDbContext`. For other projects use their own credentials, contexts and baseline names; follow the separate Fulfilment steps below. This changes the migration history; normally application startup applies pending migrations automatically. Clear the shell variable afterward with `Remove-Item Env:\ConnectionStrings__Galaxy`. Create later migrations with `dotnet ef migrations add <Name> --project src\Galaxy.BookingApi --context BookingDbContext` and review their generated SQL before applying or deploying them.
 
-`NormalizedEmail` is SQL-computed; the cinema geography `Coordinates` column and its spatial index are deliberately not mapped. JSON columns use SQL Server's native `json` type. The existing `UpdatedAt` columns have insert defaults but no update triggers; applications must set them on updates unless a separate database mechanism is added. Several database uniqueness rules are SQL unique constraints whereas the supplied EF model describes unique indexes; EF also conventionally models an index on pricing's ticket-zone foreign key that is absent in the existing database. Review and adjust future migrations involving these objects, the unmapped spatial column, or other database-only objects manually. Schema names are fixed in the contexts and migration history configuration; do not override the history schema independently of the model.
+`NormalizedEmail` is SQL-computed; the cinema geography `Coordinates` column and its spatial index are deliberately not mapped. JSON columns use SQL Server's native `json` type. The existing `UpdatedAt` columns have insert defaults but no update triggers; applications must set them on updates unless a separate database mechanism is added. Several database uniqueness rules are SQL unique constraints whereas the supplied EF model describes unique indexes; EF also conventionally models an index on pricing's ticket-zone foreign key that is absent in the existing database. Review and adjust future migrations involving these objects, the unmapped spatial column, or other database-only objects manually. Schema and migration history locations are fixed in the contexts and configuration.
 
 ## REST endpoints
 
@@ -157,7 +172,7 @@ List filters let a caller such as the BFF select related rows by foreign key ins
 
 For example `GET /bookings?customerIds=3&customerIds=4&status=CONFIRMED`. `seat-matrix-templates` has no filters. Filters are local to each service: they select by the stored id, never by another service's data.
 
-Resources: LocationApi `locations`, `cinemas`, `screens`, `seat-matrix-templates`; ShowtimeApi `films`, `showtimes` (with ticket-zone pricing), `ticket-zones` (string ids); BookingApi `bookings` (with seats); CustomerApi `customers`. Invalid paging or batch arguments return a 400 problem response. Request bodies are validated with data annotations (400 on failure, including malformed JSON for the `json` columns). Unique-key, foreign-key and check-constraint violations return a 409 problem response, so duplicates and deleting rows that are still referenced are conflicts. Ticket zones take a client-supplied `ticketZoneId` on `POST` that cannot be changed afterwards. Child collections (showtime ticket-zone pricing, booking seats) are read-only through their parent. Cross-service references (such as a booking's `customerId` or `showtimeId`) are not checked, because each service owns its own schema. These endpoints have no authentication yet and the customer endpoints expose personal data, so do not expose them publicly.
+Resources: LocationApi `locations`, `cinemas`, `screens`, `seat-matrix-templates`; ShowtimeApi `films`, `showtimes` (with ticket-zone pricing), `ticket-zones` (string ids); BookingApi `bookings` (with seats); FulfilmentApi `customers`. Invalid paging or batch arguments return a 400 problem response. Request bodies are validated with data annotations (400 on failure, including malformed JSON for the `json` columns). Unique-key, foreign-key and check-constraint violations return a 409 problem response, so duplicates and deleting rows that are still referenced are conflicts. Ticket zones take a client-supplied `ticketZoneId` on `POST` that cannot be changed afterwards. Child collections (showtime ticket-zone pricing, booking seats) are read-only through their parent. Cross-service references (such as a booking's `customerId` or `showtimeId`) are not checked, because each service owns its own schema. These endpoints have no authentication yet and the customer endpoints expose personal data, so do not expose them publicly.
 
 ## Next steps
 

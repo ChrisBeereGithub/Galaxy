@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GET } from '../app/api/status/route.js';
 
-const variables = ['LOCATION_API_URL', 'BOOKING_API_URL', 'SHOWTIME_API_URL', 'CUSTOMER_API_URL'];
+const variables = ['LOCATION_API_URL', 'BOOKING_API_URL', 'SHOWTIME_API_URL', 'FULFILMENT_API_URL'];
 
 test('status aggregates all four services and reports failures', async (t) => {
   const originalFetch = globalThis.fetch;
@@ -24,7 +24,9 @@ test('status aggregates all four services and reports failures', async (t) => {
   const success = await GET();
   assert.equal(success.status, 200);
   assert.deepEqual(requested.sort(), variables.map((_, index) => `http://service${index}.test/status`).sort());
-  assert.deepEqual((await success.json()).services.map((service) => service.ok), [true, true, true, true]);
+  const successfulServices = (await success.json()).services;
+  assert.deepEqual(successfulServices.map((service) => service.name), ['LocationApi', 'BookingApi', 'ShowtimeApi', 'FulfilmentApi']);
+  assert.deepEqual(successfulServices.map((service) => service.ok), [true, true, true, true]);
 
   delete process.env.BOOKING_API_URL;
   globalThis.fetch = async (url) => url.hostname === 'service2.test'

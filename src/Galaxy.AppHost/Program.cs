@@ -20,7 +20,7 @@ var booking = builder.AddProject<Projects.Galaxy_BookingApi>("booking-api")
 var showtime = builder.AddProject<Projects.Galaxy_ShowtimeApi>("showtime-api")
     .WithReference(showtimeDatabase, connectionName: "Galaxy")
     .WithUrlForEndpoint("http", url => url.Url = "/swagger");
-var customer = builder.AddProject<Projects.Galaxy_CustomerApi>("customer-api")
+var fulfilment = builder.AddProject<Projects.Galaxy_FulfilmentApi>("fulfilment-api")
     .WithReference(customerDatabase, connectionName: "Galaxy")
     .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 
@@ -29,8 +29,8 @@ var bff = builder.AddJavaScriptApp("bff", "../../apps/bff")
     .WithEnvironment("LOCATION_API_URL", location.GetEndpoint("http"))
     .WithEnvironment("BOOKING_API_URL", booking.GetEndpoint("http"))
     .WithEnvironment("SHOWTIME_API_URL", showtime.GetEndpoint("http"))
-    .WithEnvironment("CUSTOMER_API_URL", customer.GetEndpoint("http"))
-    .WaitFor(location).WaitFor(booking).WaitFor(showtime).WaitFor(customer);
+    .WithEnvironment("FULFILMENT_API_URL", fulfilment.GetEndpoint("http"))
+    .WaitFor(location).WaitFor(booking).WaitFor(showtime).WaitFor(fulfilment);
 
 var gateway = builder.AddProject<Projects.Galaxy_LocalGateway>("gateway")
     .WithEnvironment("BFF_URL", bff.GetEndpoint("http"))

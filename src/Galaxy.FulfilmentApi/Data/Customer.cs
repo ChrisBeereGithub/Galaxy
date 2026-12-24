@@ -1,4 +1,4 @@
-namespace Galaxy.CustomerApi.Data;
+namespace Galaxy.FulfilmentApi.Data;
 
 public sealed class Customer
 {

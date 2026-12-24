@@ -4,7 +4,7 @@ const services = [
   ['LocationApi', 'LOCATION_API_URL'],
   ['BookingApi', 'BOOKING_API_URL'],
   ['ShowtimeApi', 'SHOWTIME_API_URL'],
-  ['CustomerApi', 'CUSTOMER_API_URL'],
+  ['FulfilmentApi', 'FULFILMENT_API_URL'],
 ];
 
 async function getStatus([name, variable]) {

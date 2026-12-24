@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Galaxy.CustomerApi.Contracts;
+namespace Galaxy.FulfilmentApi.Contracts;
 
 /// <summary>Partial update: omitted or null properties are left unchanged.</summary>
 public sealed record CustomerPatch(

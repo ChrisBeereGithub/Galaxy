@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Galaxy.CustomerApi.Contracts;
+namespace Galaxy.FulfilmentApi.Contracts;
 
 /// <summary>List filter for <c>GET /customers</c>. <paramref name="Email"/> is an exact match, ignoring case and surrounding spaces.</summary>
 public sealed record CustomerFilter(

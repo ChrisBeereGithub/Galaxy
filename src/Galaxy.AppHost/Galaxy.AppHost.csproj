@@ -18,7 +18,7 @@
     <ProjectReference Include="..\Galaxy.LocationApi\Galaxy.LocationApi.csproj" />
     <ProjectReference Include="..\Galaxy.BookingApi\Galaxy.BookingApi.csproj" />
     <ProjectReference Include="..\Galaxy.ShowtimeApi\Galaxy.ShowtimeApi.csproj" />
-    <ProjectReference Include="..\Galaxy.CustomerApi\Galaxy.CustomerApi.csproj" />
+    <ProjectReference Include="..\Galaxy.FulfilmentApi\Galaxy.FulfilmentApi.csproj" />
     <ProjectReference Include="..\Galaxy.LocalGateway\Galaxy.LocalGateway.csproj" />
   </ItemGroup>
 </Project>

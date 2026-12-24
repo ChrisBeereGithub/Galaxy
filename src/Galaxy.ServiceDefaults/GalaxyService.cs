@@ -12,7 +12,7 @@ public static class GalaxyService
 {
     public static async Task RunAsync<TContext>(
         string[] args, string name, string schema, Action<IServiceCollection>? configureServices = null,
-        Action<WebApplicationBuilder>? configureBuilder = null)
+        Action<WebApplicationBuilder>? configureBuilder = null, string? migrationHistorySchema = null)
         where TContext : DbContext
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -21,7 +21,7 @@ public static class GalaxyService
             ?? throw new InvalidOperationException("ConnectionStrings:Galaxy is required.");
 
         builder.Services.AddDbContext<TContext>(options => options.UseSqlServer(connectionString,
-            sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema)));
+            sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", migrationHistorySchema ?? schema)));
 
         builder.Services.AddControllers();
         builder.Services.AddEndpointsApiExplorer();

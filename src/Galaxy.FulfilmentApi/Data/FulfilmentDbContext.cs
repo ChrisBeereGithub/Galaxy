@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Galaxy.CustomerApi.Data;
+namespace Galaxy.FulfilmentApi.Data;
 
-public sealed class CustomerDbContext(DbContextOptions<CustomerDbContext> options) : DbContext(options)
+public sealed class FulfilmentDbContext(DbContextOptions<FulfilmentDbContext> options) : DbContext(options)
 {
-    public const string Schema = "customer";
+    public const string Schema = "fulfilment";
+    public const string MigrationHistorySchema = Schema;
 
     public DbSet<Customer> Customers => Set<Customer>();
 

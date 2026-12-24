@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
-using Galaxy.CustomerApi.Contracts;
+using Galaxy.FulfilmentApi.Contracts;
 using Galaxy.ServiceDefaults.Reads;
 using Galaxy.ServiceDefaults.Controller;
-using Galaxy.CustomerApi.Services;
+using Galaxy.FulfilmentApi.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Galaxy.CustomerApi.Controllers;
+namespace Galaxy.FulfilmentApi.Controllers;
 
 /// <summary>
 /// Full REST surface for a resource: GET (list, batch, get), POST, PUT, PATCH and DELETE. Controllers that support only
@@ -21,7 +21,7 @@ namespace Galaxy.CustomerApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("customers")]
-public sealed class CustomersController(ICustomerService service)
+public sealed class CustomerController(IFulfilmentService service)
     : ControllerBase, IRestController<int, CustomerDto, CustomerFilter, CustomerRequest, CustomerRequest, CustomerPatch>
 {
     [HttpGet]
@@ -30,18 +30,18 @@ public sealed class CustomersController(ICustomerService service)
         [Range(1, ReadLimits.MaxPage)] int page = 1,
         [Range(1, ReadLimits.MaxPageSize)] int pageSize = ReadLimits.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
-        service.ListAsync(filter, page, pageSize, cancellationToken);
+        service.ListCustomersAsync(filter, page, pageSize, cancellationToken);
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<CustomerDto>> Batch(
         [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
         CancellationToken cancellationToken) =>
-        service.GetManyAsync(ids, cancellationToken);
+        service.GetCustomersAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<CustomerDto>> Get(int id, CancellationToken cancellationToken)
     {
-        var dto = await service.GetAsync(id, cancellationToken);
+        var dto = await service.GetCustomerAsync(id, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -53,14 +53,14 @@ public sealed class CustomersController(ICustomerService service)
     [HttpPost]
     public async Task<ActionResult<CustomerDto>> Create(CustomerRequest request, CancellationToken cancellationToken)
     {
-        var created = await service.CreateAsync(request, cancellationToken);
+        var created = await service.CreateCustomerAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.CustomerId }, created);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<CustomerDto>> Update(int id, CustomerRequest request, CancellationToken cancellationToken)
     {
-        var dto = await service.UpdateAsync(id, request, cancellationToken);
+        var dto = await service.UpdateCustomerAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -72,7 +72,7 @@ public sealed class CustomersController(ICustomerService service)
     [HttpPatch("{id}")]
     public async Task<ActionResult<CustomerDto>> Patch(int id, CustomerPatch request, CancellationToken cancellationToken)
     {
-        var dto = await service.PatchAsync(id, request, cancellationToken);
+        var dto = await service.PatchCustomerAsync(id, request, cancellationToken);
         if (dto is null)
         {
             return NotFound();
@@ -84,6 +84,6 @@ public sealed class CustomersController(ICustomerService service)
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        return await service.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+        return await service.DeleteCustomerAsync(id, cancellationToken) ? NoContent() : NotFound();
     }
 }
