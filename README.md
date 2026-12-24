@@ -141,6 +141,8 @@ The general aggregate APIs expose `GET`, `POST`, `PUT`, `PATCH` and `DELETE` end
 | `PATCH /{resource}/{id}` | Partial update: omitted or `null` fields are left unchanged (a field cannot be set to `null` through `PATCH`; use `PUT`); 404 if absent. |
 | `DELETE /{resource}/{id}` | 204 on success; 404 if absent. |
 
+The `bookings` resource has no generic `POST /bookings` endpoint; managed bookings are created through the development-only reservation flow. Generic updates and deletion reject managed bookings.
+
 List filters let a caller such as the BFF select related rows by foreign key instead of paging a whole collection. Filters combine with AND; omitted filters are ignored; id filters repeat and take up to 100 values.
 
 | Resource | Filters |

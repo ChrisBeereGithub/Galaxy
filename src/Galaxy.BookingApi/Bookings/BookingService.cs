@@ -100,7 +100,7 @@ public sealed class BookingService(
     private async Task<T> GuardWriteAsync<T>(int id, Func<Task<T>> write, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        if (await db.CheckoutReservations.AnyAsync(r => r.BookingId == id, cancellationToken))
+        if (await db.Reservations.AnyAsync(r => r.BookingId == id, cancellationToken))
         {
             throw new ManagedBookingConflictException();
         }

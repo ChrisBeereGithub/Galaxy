@@ -1,4 +1,4 @@
-namespace Galaxy.BookingApi.Checkout.Interfaces;
+namespace Galaxy.BookingApi.Reservations.Interfaces;
 
 public interface IReservationExpiryHostedService : IHostedService
 {

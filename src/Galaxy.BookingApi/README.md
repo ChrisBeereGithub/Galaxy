@@ -32,9 +32,10 @@ The development-only flow is **reserve seats -> authorize and queue checkout -> 
 
 ## Bookings
 
-The `/bookings` endpoints provide general booking operations: listing, retrieving, creating, updating and deleting bookings. 
+The `/bookings` endpoints provide listing, retrieval, update and deletion operations. There is no generic booking creation endpoint; use the development-only reservation flow to create a managed booking.
 The booking service prevents generic updates or deletion of reservations managed by the checkout flow, returning a conflict instead. 
 Booking-specific contracts and repositories are colocated under `Bookings`; the database context, entities and migrations remain shared under `Data`.
+The reservation table rename migration preserves existing data in `booking.Reservations` and `booking.ReservationSeats`; it is applied at API startup.
 
 ## Limitations
 

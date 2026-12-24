@@ -1,9 +1,9 @@
 using System.Data;
-using Galaxy.BookingApi.Checkout.Interfaces;
 using Galaxy.BookingApi.Data;
+using Galaxy.BookingApi.Reservations.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Galaxy.BookingApi.Checkout;
+namespace Galaxy.BookingApi.Reservations;
 
 /// <summary>Releases expired managed reservations and voids their simulated authorizations.</summary>
 /// <remarks>
@@ -24,7 +24,7 @@ public sealed class ReservationExpiryWorker(BookingDbContext db) : IReservationE
     public async Task ExpireReservationsAsync(CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var expiredIds = await (from reservation in db.CheckoutReservations.AsNoTracking()
+        var expiredIds = await (from reservation in db.Reservations.AsNoTracking()
                                 join booking in db.Bookings.AsNoTracking() on reservation.BookingId equals booking.BookingId
                                 where booking.Status == "RESERVED" && booking.ExpiresAt <= now
                                 orderby booking.BookingId
@@ -32,7 +32,7 @@ public sealed class ReservationExpiryWorker(BookingDbContext db) : IReservationE
         foreach (var id in expiredIds)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-            var reservation = await db.CheckoutReservations.SingleAsync(r => r.BookingId == id, cancellationToken);
+            var reservation = await db.Reservations.SingleAsync(r => r.BookingId == id, cancellationToken);
             var payment = await db.CheckoutPayments.SingleOrDefaultAsync(p => p.BookingId == id, cancellationToken);
             var booking = await db.Bookings.Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == id, cancellationToken);
             if (booking.Status == "RESERVED" && booking.ExpiresAt <= DateTime.UtcNow)

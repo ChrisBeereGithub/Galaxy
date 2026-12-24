@@ -156,7 +156,7 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.ToTable("CheckoutPayments", "booking");
                 });
 
-            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservation", b =>
+            modelBuilder.Entity("Galaxy.BookingApi.Data.Reservation", b =>
                 {
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
@@ -172,10 +172,10 @@ namespace Galaxy.BookingApi.Data.Migrations
 
                     b.HasKey("BookingId");
 
-                    b.ToTable("CheckoutReservations", "booking");
+                    b.ToTable("Reservations", "booking");
                 });
 
-            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservationSeat", b =>
+            modelBuilder.Entity("Galaxy.BookingApi.Data.ReservationSeat", b =>
                 {
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
@@ -196,7 +196,7 @@ namespace Galaxy.BookingApi.Data.Migrations
 
                     b.HasKey("BookingId", "SeatId");
 
-                    b.ToTable("CheckoutReservationSeats", "booking");
+                    b.ToTable("ReservationSeats", "booking");
                 });
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.ShowtimeSeatBooking", b =>
@@ -247,25 +247,25 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
                 {
-                    b.HasOne("Galaxy.BookingApi.Data.CheckoutReservation", null)
+                    b.HasOne("Galaxy.BookingApi.Data.Reservation", null)
                         .WithOne()
                         .HasForeignKey("Galaxy.BookingApi.Data.CheckoutPayment", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservation", b =>
+            modelBuilder.Entity("Galaxy.BookingApi.Data.Reservation", b =>
                 {
                     b.HasOne("Galaxy.BookingApi.Data.Booking", null)
                         .WithOne()
-                        .HasForeignKey("Galaxy.BookingApi.Data.CheckoutReservation", "BookingId")
+                        .HasForeignKey("Galaxy.BookingApi.Data.Reservation", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservationSeat", b =>
+            modelBuilder.Entity("Galaxy.BookingApi.Data.ReservationSeat", b =>
                 {
-                    b.HasOne("Galaxy.BookingApi.Data.CheckoutReservation", null)
+                    b.HasOne("Galaxy.BookingApi.Data.Reservation", null)
                         .WithMany()
                         .HasForeignKey("BookingId")
                         .OnDelete(DeleteBehavior.Restrict)

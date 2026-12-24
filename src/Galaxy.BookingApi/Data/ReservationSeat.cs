@@ -1,6 +1,6 @@
 namespace Galaxy.BookingApi.Data;
 
-public sealed class CheckoutReservationSeat
+public sealed class ReservationSeat
 {
     public int BookingId { get; set; }
     public string SeatId { get; set; } = string.Empty;

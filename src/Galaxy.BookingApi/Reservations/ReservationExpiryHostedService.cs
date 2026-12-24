@@ -1,9 +1,9 @@
-using Galaxy.BookingApi.Checkout.Interfaces;
+using Galaxy.BookingApi.Reservations.Interfaces;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Trace;
 
-namespace Galaxy.BookingApi.Checkout;
+namespace Galaxy.BookingApi.Reservations;
 
 /// <summary>Hosts the reservation expiry worker for the lifetime of the application.</summary>
 public sealed class ReservationExpiryHostedService(

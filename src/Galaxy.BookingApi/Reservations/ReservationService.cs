@@ -71,7 +71,7 @@ public sealed class ReservationService(BookingDbContext db, ILogger<ReservationS
         var expiredIds = occupied.Select(s => s.BookingId).Distinct().ToArray();
         if (expiredIds.Length != 0)
         {
-            var managedCount = await db.CheckoutReservations.CountAsync(r => expiredIds.Contains(r.BookingId), cancellationToken);
+            var managedCount = await db.Reservations.CountAsync(r => expiredIds.Contains(r.BookingId), cancellationToken);
             if (managedCount != expiredIds.Length)
                 return null;
 
@@ -108,14 +108,14 @@ public sealed class ReservationService(BookingDbContext db, ILogger<ReservationS
         };
         db.Bookings.Add(bookingToCreate);
         await db.SaveChangesAsync(cancellationToken);
-        db.CheckoutReservations.Add(new CheckoutReservation
+        db.Reservations.Add(new Reservation
         {
             BookingId = bookingToCreate.BookingId,
             ShowtimeId = request.ShowtimeId,
             SeatCount = seats.Length,
             Amount = bookingToCreate.TotalAmount
         });
-        db.CheckoutReservationSeats.AddRange(seats.Select(s => new CheckoutReservationSeat
+        db.ReservationSeats.AddRange(seats.Select(s => new ReservationSeat
         {
             BookingId = bookingToCreate.BookingId,
             SeatId = s.SeatId!,

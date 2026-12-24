@@ -75,9 +75,9 @@ public sealed class CheckoutOutboxPublisher(BookingDbContext db, ICheckoutQueue 
     private async Task<bool> IsEligibleAsync(int bookingId, CancellationToken cancellationToken)
     {
         var payment = await db.CheckoutPayments.AsNoTracking().SingleAsync(p => p.BookingId == bookingId, cancellationToken);
-        var reservation = await db.CheckoutReservations.AsNoTracking().SingleAsync(r => r.BookingId == bookingId, cancellationToken);
+        var reservation = await db.Reservations.AsNoTracking().SingleAsync(r => r.BookingId == bookingId, cancellationToken);
         var booking = await db.Bookings.AsNoTracking().Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == bookingId, cancellationToken);
-        var seats = await db.CheckoutReservationSeats.AsNoTracking().Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
+        var seats = await db.ReservationSeats.AsNoTracking().Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
         return (payment.Status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE") &&
             CheckoutService.CanFulfill(booking, reservation, seats, DateTime.UtcNow);
     }

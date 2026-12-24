@@ -68,12 +68,12 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
     public async Task<CheckoutReadiness?> GetReadinessAsync(int bookingId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var reservation = await db.CheckoutReservations.AsNoTracking().SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
+        var reservation = await db.Reservations.AsNoTracking().SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
         var payment = await db.CheckoutPayments.AsNoTracking().SingleOrDefaultAsync(p => p.BookingId == bookingId, cancellationToken);
         if (reservation is null || payment is null) return null;
 
         var booking = await db.Bookings.AsNoTracking().Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == bookingId, cancellationToken);
-        var seats = await db.CheckoutReservationSeats.AsNoTracking().Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
+        var seats = await db.ReservationSeats.AsNoTracking().Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
         var ready = IsAuthorized(payment.Status) && payment.QueuePublishedAt is not null &&
             CanFulfill(booking, reservation, seats, DateTime.UtcNow);
         await transaction.CommitAsync(cancellationToken);
@@ -128,14 +128,14 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
     private async Task<(CheckoutResult? Result, string? Error)> ConfirmCaptureOnceAsync(int bookingId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var reservation = await db.CheckoutReservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
+        var reservation = await db.Reservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
         var payment = await db.CheckoutPayments.SingleOrDefaultAsync(p => p.BookingId == bookingId, cancellationToken);
         if (reservation is null || payment is null) return (null, "A checkout payment was not found.");
 
         if (payment.Status is not ("CAPTURED" or "CAPTURE_REVIEW"))
         {
             var booking = await db.Bookings.Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == bookingId, cancellationToken);
-            var seats = await db.CheckoutReservationSeats.Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
+            var seats = await db.ReservationSeats.Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
             if (IsAuthorized(payment.Status) && payment.QueuePublishedAt is not null &&
                 CanFulfill(booking, reservation, seats, DateTime.UtcNow))
             {
@@ -167,7 +167,7 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
     private async Task<(CheckoutResult? Result, string? Error)> AuthorizeOnceAsync(int bookingId, string outcome, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var reservation = await db.CheckoutReservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
+        var reservation = await db.Reservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
         if (reservation is null)
         {
             return (null, "Reservation not found.");
@@ -181,7 +181,7 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
         }
 
         var booking = await db.Bookings.Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == bookingId, cancellationToken);
-        var seats = await db.CheckoutReservationSeats.Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
+        var seats = await db.ReservationSeats.Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
         if (!CanFulfill(booking, reservation, seats, DateTime.UtcNow))
         {
             return (null, "The reservation has expired or its seats are no longer available.");
@@ -237,7 +237,7 @@ public sealed class CheckoutService(BookingDbContext db, ILogger<CheckoutService
     /// <param name="seats">The original reserved seat, category and price snapshots.</param>
     /// <param name="now">The UTC time against which the hold expiry is checked.</param>
     /// <returns><see langword="true"/> when the booking, seat statuses, identities, showtime, categories, prices and totals match; otherwise <see langword="false"/>.</returns>
-    internal static bool CanFulfill(Booking booking, CheckoutReservation reservation, IReadOnlyCollection<CheckoutReservationSeat> seats, DateTime now) =>
+    internal static bool CanFulfill(Booking booking, Reservation reservation, IReadOnlyCollection<ReservationSeat> seats, DateTime now) =>
         booking.Status == "RESERVED" && booking.ExpiresAt is { } expires && expires > now &&
         booking.ShowtimeId == reservation.ShowtimeId && reservation.SeatCount > 0 &&
         seats.Count == reservation.SeatCount && booking.SeatBookings.Count == reservation.SeatCount &&

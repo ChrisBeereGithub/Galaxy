@@ -8,8 +8,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
 
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<ShowtimeSeatBooking> ShowtimeSeatBookings => Set<ShowtimeSeatBooking>();
-    public DbSet<CheckoutReservation> CheckoutReservations => Set<CheckoutReservation>();
-    public DbSet<CheckoutReservationSeat> CheckoutReservationSeats => Set<CheckoutReservationSeat>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<ReservationSeat> ReservationSeats => Set<ReservationSeat>();
     public DbSet<CheckoutPayment> CheckoutPayments => Set<CheckoutPayment>();
     public DbSet<CheckoutOutboxMessage> CheckoutOutboxMessages => Set<CheckoutOutboxMessage>();
 
@@ -41,21 +41,21 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.HasOne(e => e.Booking).WithMany(b => b.SeatBookings).HasForeignKey(e => e.BookingId)
                 .HasConstraintName("FK_SeatBookings_Bookings").OnDelete(DeleteBehavior.ClientCascade);
         });
-        modelBuilder.Entity<CheckoutReservation>(entity =>
+        modelBuilder.Entity<Reservation>(entity =>
         {
-            entity.ToTable("CheckoutReservations", Schema);
+            entity.ToTable("Reservations", Schema);
             entity.HasKey(e => e.BookingId);
             entity.Property(e => e.Amount).HasColumnType("decimal(8,2)");
-            entity.HasOne<Booking>().WithOne().HasForeignKey<CheckoutReservation>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Booking>().WithOne().HasForeignKey<Reservation>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
-        modelBuilder.Entity<CheckoutReservationSeat>(entity =>
+        modelBuilder.Entity<ReservationSeat>(entity =>
         {
-            entity.ToTable("CheckoutReservationSeats", Schema);
+            entity.ToTable("ReservationSeats", Schema);
             entity.HasKey(e => new { e.BookingId, e.SeatId });
             entity.Property(e => e.SeatId).HasMaxLength(10).IsUnicode(false).IsRequired();
             entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.Price).HasColumnType("decimal(6,2)");
-            entity.HasOne<CheckoutReservation>().WithMany().HasForeignKey(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Reservation>().WithMany().HasForeignKey(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<CheckoutPayment>(entity =>
         {
@@ -64,7 +64,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.HasIndex(e => e.MessageId).IsUnique();
             entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.Amount).HasColumnType("decimal(8,2)");
-            entity.HasOne<CheckoutReservation>().WithOne().HasForeignKey<CheckoutPayment>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Reservation>().WithOne().HasForeignKey<CheckoutPayment>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<CheckoutOutboxMessage>(entity =>
         {
