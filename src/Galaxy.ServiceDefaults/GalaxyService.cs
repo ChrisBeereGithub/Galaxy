@@ -11,10 +11,12 @@ namespace Galaxy.ServiceDefaults;
 public static class GalaxyService
 {
     public static async Task RunAsync<TContext>(
-        string[] args, string name, string schema, Action<IServiceCollection>? configureServices = null)
+        string[] args, string name, string schema, Action<IServiceCollection>? configureServices = null,
+        Action<WebApplicationBuilder>? configureBuilder = null)
         where TContext : DbContext
     {
         var builder = WebApplication.CreateBuilder(args);
+        configureBuilder?.Invoke(builder);
         var connectionString = builder.Configuration.GetConnectionString("Galaxy")
             ?? throw new InvalidOperationException("ConnectionStrings:Galaxy is required.");
 

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Galaxy.BookingApi.Contracts;
+namespace Galaxy.BookingApi.Bookings.Contracts;
 
 /// <summary>Creates or replaces a booking header. Seat bookings are read-only through the booking.</summary>
 public sealed record BookingRequest(

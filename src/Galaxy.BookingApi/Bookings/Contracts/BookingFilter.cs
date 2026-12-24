@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Galaxy.ServiceDefaults.Reads;
 
-namespace Galaxy.BookingApi.Contracts;
+namespace Galaxy.BookingApi.Bookings.Contracts;
 
 /// <summary>List filter for <c>GET /bookings</c>. Ids may repeat (<c>?customerIds=1&amp;customerIds=2</c>).</summary>
 public sealed record BookingFilter(

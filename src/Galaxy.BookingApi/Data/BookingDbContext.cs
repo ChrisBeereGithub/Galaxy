@@ -8,6 +8,9 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
 
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<ShowtimeSeatBooking> ShowtimeSeatBookings => Set<ShowtimeSeatBooking>();
+    public DbSet<CheckoutReservation> CheckoutReservations => Set<CheckoutReservation>();
+    public DbSet<CheckoutReservationSeat> CheckoutReservationSeats => Set<CheckoutReservationSeat>();
+    public DbSet<CheckoutPayment> CheckoutPayments => Set<CheckoutPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +39,31 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.HasIndex(e => e.BookingId).HasDatabaseName("IX_SeatBookings_BookingId");
             entity.HasOne(e => e.Booking).WithMany(b => b.SeatBookings).HasForeignKey(e => e.BookingId)
                 .HasConstraintName("FK_SeatBookings_Bookings").OnDelete(DeleteBehavior.ClientCascade);
+        });
+        modelBuilder.Entity<CheckoutReservation>(entity =>
+        {
+            entity.ToTable("CheckoutReservations", Schema);
+            entity.HasKey(e => e.BookingId);
+            entity.Property(e => e.Amount).HasColumnType("decimal(8,2)");
+            entity.HasOne<Booking>().WithOne().HasForeignKey<CheckoutReservation>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CheckoutReservationSeat>(entity =>
+        {
+            entity.ToTable("CheckoutReservationSeats", Schema);
+            entity.HasKey(e => new { e.BookingId, e.SeatId });
+            entity.Property(e => e.SeatId).HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Price).HasColumnType("decimal(6,2)");
+            entity.HasOne<CheckoutReservation>().WithMany().HasForeignKey(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CheckoutPayment>(entity =>
+        {
+            entity.ToTable("CheckoutPayments", Schema);
+            entity.HasKey(e => e.BookingId);
+            entity.HasIndex(e => e.MessageId).IsUnique();
+            entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Amount).HasColumnType("decimal(8,2)");
+            entity.HasOne<CheckoutReservation>().WithOne().HasForeignKey<CheckoutPayment>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

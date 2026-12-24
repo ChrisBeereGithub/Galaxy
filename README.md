@@ -5,25 +5,34 @@ A local-development scaffold for a React client, Next.js backend for frontend (B
 ## Architecture
 
 ```text
-React / Vite -> local gateway -> Next.js BFF
--> C#.NET LocationApi  -> SQL Server Galaxy.location
--> C#.NET BookingApi   -> SQL Server Galaxy.booking
--> C#.NET ShowtimeApi  -> SQL Server Galaxy.showtime
--> C#.NET CustomerApi  -> SQL Server Galaxy.customer
--> Sanity.io       (planned; not yet implemented)
+React / Vite frontend
+  -> local YARP gateway (/api/*)
+    -> Next.js BFF
+      -> Location API  -> Galaxy database: location schema
+      -> Booking API   -> Galaxy database: booking schema
+      -> Showtime API  -> Galaxy database: showtime schema
+      -> Customer API  -> Galaxy database: customer schema
 
-Sanity Studio -> Sanity Content Lake <- Sanity example web app (current)
+Booking API <-> Service Bus emulator: booking-checkout queue
+-> dedicated emulator SQL Server container
+
+Sanity Studio -> Sanity Content Lake <- Sanity example web app
 ```
 
-The local gateway is a small YARP reverse proxy for `/api/*`, **not** Azure API Management (APIM). It allows development without an Azure subscription. An APIM self-hosted gateway requires an Azure APIM instance. No Azure resources, APIM policies, authentication, authorization, TLS termination, or production deployment are provisioned here. The Vite proxy is for local development only; production hosting must provide same-origin `/api` routing to APIM. Do not expose this development configuration publicly.
+Aspire starts the frontend, gateway, BFF, APIs and Service Bus emulator. The four APIs share an external SQL Server database but have separate logins, EF Core contexts, fixed schemas and migration histories. The application does not provision the database or schemas. The emulator's SQL Server container is separate from the application database.
 
-The client calls `GET /api/status`; the BFF aggregates `/status` from each API. This is a connectivity example, not a booking domain implementation. Each API has its own SQL login, EF Core context and fixed default schema. The database and schemas must already exist; the application does not create or alter them. Each service owns its mapped entities and migrations, with a separate EF migration history table in its schema.
+The frontend currently calls `GET /api/status`; the BFF aggregates each API's `/status` response. The Booking API also exposes a development-only reservation and checkout simulation: checkout publishes directly to the session-enabled queue, readiness checks fulfillment, and capture confirmation completes the booking's queued messages. The BFF booking routes and payment-provider webhook are not implemented. See [Simulated reservation and checkout](#simulated-reservation-and-checkout) for the sequence and its limitations.
+
+Sanity Studio and the separate example web app use Sanity Content Lake directly and run outside the main Aspire stack. The intended BFF integration with Sanity is not yet implemented.
+
+The local gateway is a YARP reverse proxy, **not** Azure API Management (APIM). An APIM self-hosted gateway requires an Azure APIM instance. No Azure resources, APIM policies, authentication, authorization, TLS termination, or production deployment are provisioned here. The Vite proxy is for local development only; production hosting must provide same-origin `/api` routing to APIM. Do not expose this development configuration publicly.
 
 ## Prerequisites
 
 - .NET 10 SDK or a newer SDK that can target .NET 10; .NET 10 runtime.
 - Node.js 22.12+ (or a newer supported release) and npm. Check the current Node requirements of Next.js and Vite before upgrading.
-- A running SQL Server with a `Galaxy` database and `location`, `booking`, `showtime` and `customer` schemas. The configured service logins need permission to connect to the database and access their own schemas. Docker is not required.
+- Docker Desktop running Linux containers for the Service Bus emulator and its dedicated SQL Server container. Running the AppHost accepts the [Service Bus emulator license](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt) and [SQL Server Linux license](https://go.microsoft.com/fwlink/?LinkId=746388). Ensure Docker has sufficient memory and disk space for both containers.
+- A separate running SQL Server with a `Galaxy` database and `location`, `booking`, `showtime` and `customer` schemas. The configured service logins need permission to connect to the database and access their own schemas.
 
 ## Run locally
 
@@ -46,7 +55,26 @@ npm ci --prefix apps\bff
 dotnet run --project src\Galaxy.AppHost\Galaxy.AppHost.csproj
 ```
 
-Open the dashboard URL printed by the AppHost, then open the frontend resource endpoint. Wait for all four APIs to start. The page shows each service's database connectivity. Each API's endpoint link in the Aspire dashboard opens its Swagger UI at `/swagger`, with its OpenAPI document at `/swagger/v1/swagger.json`. Swagger is available only in the Development environment and supports interactive API calls that may change data. Stop the AppHost with Ctrl+C. In Visual Studio, open `Galaxy.sln`, select `Galaxy.AppHost` as the startup project and run it after installing the npm dependencies. Aspire does not start or provision the external SQL Server.
+Open the dashboard URL printed by the AppHost, then open the frontend resource endpoint. Wait for all four APIs to start. The page shows each service's database connectivity. Each API's endpoint link in the Aspire dashboard opens its Swagger UI at `/swagger`, with its OpenAPI document at `/swagger/v1/swagger.json`. Swagger is available only in the Development environment and supports interactive API calls that may change data. Stop the AppHost with Ctrl+C. In Visual Studio, open `Galaxy.sln`, select `Galaxy.AppHost` as the startup project and run it after installing the npm dependencies. Aspire does not start or provision the external application SQL Server.
+
+### Service Bus emulator
+
+Aspire starts the Service Bus emulator and a dedicated SQL Server container, configures the session-enabled `booking-checkout` queue, and waits for emulator health before starting BookingApi. Both containers use a persistent lifetime: they remain running after the AppHost stops and Aspire reuses them on later runs when their configuration is unchanged. The first run, a Docker restart, or a container recreation can still incur startup overhead. Stop them in Docker Desktop when they are no longer needed. The emulator SQL container is independent of the SQL Server hosting `Galaxy`; the API connection strings remain unchanged. Aspire generates the emulator SQL password and saves it and the allocated ports in the AppHost user-secrets store for reuse. Run the AppHost in the Development environment so those settings are loaded; the supplied launch profile does this. The former `Parameters:servicebus-sql-server` and `Parameters:servicebus-sql-password` user secrets are no longer used and can be removed from the AppHost user-secrets store.
+
+The Booking API uses `ConnectionStrings:sbemulatorns`, supplied by Aspire; for direct execution, set `ConnectionStrings__sbemulatorns` to an emulator connection string or an Azure Service Bus fully qualified namespace. The queue must have sessions enabled. The switch to sessions changes the emulator configuration and may recreate the existing container and discard queued messages. The emulator does not persist messages across container restarts and limits message time to live; it is not durable storage. For Azure use managed identity and appropriate Service Bus data-plane roles rather than emulator credentials.
+
+### Simulated reservation and checkout
+
+The Booking API provides a **Development-only simulation**. It accepts caller-supplied seat IDs and prices without validating the showtime, screen, customer, availability outside the booking database, or price; it does not contact a payment provider or move money. Do not use it for real reservations or payments. The application has no authentication and must not be exposed publicly. The new booking-schema migration is applied automatically at API startup; back up and review the target database before starting the updated API.
+
+The intended sequence is **reserve -> authorize and queue -> check fulfillment -> capture externally -> confirm capture and complete the queue message**. Checkout publishes directly; there is no polling dispatcher. The background worker continues to expire old reservations.
+
+1. `POST /reservations` with, for example, `{"customerId":1,"showtimeId":1,"seats":[{"seatId":"A1","ticketCategory":"ADULT","price":12.50}]}`. A successful response contains the `bookingId` and a five-minute expiry. The unique showtime/seat key prevents overlapping holds; conflicting requests return 409. Expired simulation reservations are released by the worker and can also be reclaimed by a later reservation request.
+2. `POST /bookings/{bookingId}/checkout` with `{"outcome":"success"}` to simulate authorization in GBP. The API records `AUTHORIZED`, directly publishes a message in that booking's queue session, and returns 200. If the broker is unavailable, the API returns 503; retry the same checkout request to retry publishing the existing authorization. Use `authorization_declined` to simulate a decline (no message is queued). The former `capture_failed` outcome is no longer accepted because capture is external to this API.
+3. Call `GET /bookings/{bookingId}/checkout/readiness` to check fulfillment directly. For example, a ready booking returns `{"bookingId":1,"status":"AUTHORIZED","readyToCapture":true,"expiresAt":"2026-01-01T12:05:00"}`; a missing checkout returns 404. Readiness requires an authorized payment with publication recorded in the database and an unexpired hold whose booking, seats, categories, prices and total still match the reservation. This read does not check the broker, change the payment or booking, or remove the message. It is a point-in-time check and cannot guarantee fulfillment throughout an external capture.
+4. After capture is confirmed externally, `POST /bookings/{bookingId}/checkout/capture-confirmation` with no body records the simulated confirmation. If the payment is authorized, publication was recorded and the reservation remains fulfillable, the payment becomes `CAPTURED`, booking and seats are confirmed, and the API completes the booking's queue messages. If confirmation is late, unexpected or the reservation is no longer fulfillable, the payment becomes `CAPTURE_REVIEW` for reconciliation and the API does not complete the message. A missing reservation or payment returns 409. If queue completion fails, the API returns 503; capture may already be recorded, so retry confirmation. `GET /bookings/{bookingId}/checkout` returns current payment status. Generic booking updates and deletion reject managed reservations.
+
+The API does not initiate capture or verify a provider webhook. The BFF webhook and provider integration are not implemented; confirmation is an unauthenticated development-only simulation and must not be exposed publicly. Confirmation independently rechecks authorization and fulfillment, even if readiness was never requested. Legacy authorized, `READY_FOR_CAPTURE` and `CAPTURE_PENDING` payments must be submitted to checkout again to publish to the new session queue before they can become ready; neither legacy status proves capture. SQL and Service Bus changes are not atomic: a failed or interrupted publication can result in duplicate messages, and a settlement or database failure may require manual reconciliation. Messages lost on emulator restart or expiration are not automatically republished. This is not a production payment workflow: real payments require an actual payment provider, trusted pricing and seat validation, authentication, provider-level idempotency and reconciliation, and durable messaging. The `/status` endpoint checks the application database, not Service Bus. See the [Booking API component documentation](src/Galaxy.BookingApi/README.md), [emulator documentation](https://learn.microsoft.com/en-us/azure/service-bus-messaging/overview-emulator), and [Aspire Service Bus integration](https://aspire.dev/integrations/cloud/azure/azure-service-bus/azure-service-bus-host/).
 
 ## Sanity CMS
 
@@ -101,7 +129,7 @@ To record **only** the reviewed baseline manually, use `dotnet ef database updat
 
 ## REST endpoints
 
-Each API exposes `GET`, `POST`, `PUT`, `PATCH` and `DELETE` endpoints per aggregate, built on shared generics in `Galaxy.ServiceDefaults` (controller -> `IReadService`/`IWriteService` -> `IReadRepository`/`IWriteRepository` -> EF Core). A resource needs a DTO, a list filter record (`NoFilter` if none), a read repository that supplies the key property name, a projection and any filter logic (`ApplyFilter`), request and patch records, a write repository that maps requests onto the entity (`WriteRepository<...>`), a controller and DI registrations in the API's `Program.cs`. Controllers are standalone (`ControllerBase`, no shared base class) so each can use its own read or write strategy. Every controller implements `IRestController<TKey, TDto, TFilter, TCreate, TUpdate, TPatch>` (in `Galaxy.ServiceDefaults\Controller`) so tests can depend on or mock the contract; routing and validation attributes stay on the implementing methods. `IRestController` combines `IReadController` and the single-verb interfaces in `Galaxy.ServiceDefaults\Writes\Controller` (`ICreateController`, `IUpdateController`, `IPatchController`, `IDeleteController`), which a controller can implement individually if it supports only some verbs.
+The general aggregate APIs expose `GET`, `POST`, `PUT`, `PATCH` and `DELETE` endpoints, built on shared generics in `Galaxy.ServiceDefaults` (controller -> `IReadService`/`IWriteService` -> `IReadRepository`/`IWriteRepository` -> EF Core). A resource needs a DTO, a list filter record (`NoFilter` if none), a read repository that supplies the key property name, a projection and any filter logic (`ApplyFilter`), request and patch records, a write repository that maps requests onto the entity (`WriteRepository<...>`), a controller and DI registrations in the API's `Program.cs`. Controllers are standalone (`ControllerBase`, no shared base class) so each can use its own read or write strategy. General REST controllers implement `IRestController<TKey, TDto, TFilter, TCreate, TUpdate, TPatch>` (in `Galaxy.ServiceDefaults\Interfaces`) so tests can depend on or mock the contract; routing and validation attributes stay on the implementing methods. `IRestController` combines `IReadController` and the single-verb interfaces in `Galaxy.ServiceDefaults\Writes\Controller` (`ICreateController`, `IUpdateController`, `IPatchController`, `IDeleteController`), which a controller can implement individually if it supports only some verbs. Reservation and checkout use the separate development-only endpoints described above.
 
 | Verb and route | Behaviour |
 | --- | --- |

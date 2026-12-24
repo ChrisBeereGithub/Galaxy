@@ -1,4 +1,4 @@
-namespace Galaxy.BookingApi.Contracts;
+namespace Galaxy.BookingApi.Bookings.Contracts;
 
 public sealed record BookingDto(
     int BookingId, string BookingReference, int CustomerId, int ShowtimeId, string Status,

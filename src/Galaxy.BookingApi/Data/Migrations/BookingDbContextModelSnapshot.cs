@@ -76,6 +76,86 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.ToTable("Bookings", "booking");
                 });
 
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<bool>("CaptureShouldFail")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastDispatchedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("QueueCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("QueuePublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("MessageId")
+                        .IsUnique();
+
+                    b.ToTable("CheckoutPayments", "booking");
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservation", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("SeatCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShowtimeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BookingId");
+
+                    b.ToTable("CheckoutReservations", "booking");
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservationSeat", b =>
+                {
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SeatId")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("TicketCategory")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("BookingId", "SeatId");
+
+                    b.ToTable("CheckoutReservationSeats", "booking");
+                });
+
             modelBuilder.Entity("Galaxy.BookingApi.Data.ShowtimeSeatBooking", b =>
                 {
                     b.Property<int>("ShowtimeId")
@@ -111,6 +191,33 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .HasDatabaseName("IX_SeatBookings_BookingId");
 
                     b.ToTable("ShowtimeSeatBookings", "booking");
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
+                {
+                    b.HasOne("Galaxy.BookingApi.Data.CheckoutReservation", null)
+                        .WithOne()
+                        .HasForeignKey("Galaxy.BookingApi.Data.CheckoutPayment", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservation", b =>
+                {
+                    b.HasOne("Galaxy.BookingApi.Data.Booking", null)
+                        .WithOne()
+                        .HasForeignKey("Galaxy.BookingApi.Data.CheckoutReservation", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutReservationSeat", b =>
+                {
+                    b.HasOne("Galaxy.BookingApi.Data.CheckoutReservation", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.ShowtimeSeatBooking", b =>
