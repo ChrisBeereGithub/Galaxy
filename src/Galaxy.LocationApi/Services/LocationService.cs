@@ -77,13 +77,16 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         var items = await query.OrderBy(e => e.CinemaId).Skip((page - 1) * pageSize).Take(pageSize).Select(CinemaProjection).ToListAsync(cancellationToken);
         return new(items, page, pageSize, total);
     }
+
     public async Task<IReadOnlyList<CinemaDto>> GetCinemasAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Cinemas.AsNoTracking().Where(e => keys.Contains(e.CinemaId)).OrderBy(e => e.CinemaId).Select(CinemaProjection).ToListAsync(cancellationToken);
     }
+
     public Task<CinemaDto?> GetCinemaAsync(int id, CancellationToken cancellationToken) =>
         db.Cinemas.AsNoTracking().Where(e => e.CinemaId == id).Select(CinemaProjection).SingleOrDefaultAsync(cancellationToken);
+    
     public async Task<CinemaDto> CreateCinemaAsync(CinemaRequest request, CancellationToken cancellationToken)
     {
         var entity = new Cinema();
@@ -92,6 +95,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetCinemaAsync(entity.CinemaId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
+    
     public async Task<CinemaDto?> UpdateCinemaAsync(int id, CinemaRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Cinemas.FindAsync([id], cancellationToken);
@@ -100,6 +104,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetCinemaAsync(id, cancellationToken);
     }
+    
     public async Task<CinemaDto?> PatchCinemaAsync(int id, CinemaPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Cinemas.FindAsync([id], cancellationToken);
@@ -131,13 +136,16 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         var items = await query.OrderBy(e => e.ScreenId).Skip((page - 1) * pageSize).Take(pageSize).Select(ScreenProjection).ToListAsync(cancellationToken);
         return new(items, page, pageSize, total);
     }
+
     public async Task<IReadOnlyList<ScreenDto>> GetScreensAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Screens.AsNoTracking().Where(e => keys.Contains(e.ScreenId)).OrderBy(e => e.ScreenId).Select(ScreenProjection).ToListAsync(cancellationToken);
     }
+
     public Task<ScreenDto?> GetScreenAsync(int id, CancellationToken cancellationToken) =>
         db.Screens.AsNoTracking().Where(e => e.ScreenId == id).Select(ScreenProjection).SingleOrDefaultAsync(cancellationToken);
+    
     public async Task<ScreenDto> CreateScreenAsync(ScreenRequest request, CancellationToken cancellationToken)
     {
         var entity = new Screen();
@@ -146,6 +154,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetScreenAsync(entity.ScreenId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
+    
     public async Task<ScreenDto?> UpdateScreenAsync(int id, ScreenRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
@@ -154,6 +163,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetScreenAsync(id, cancellationToken);
     }
+    
     public async Task<ScreenDto?> PatchScreenAsync(int id, ScreenPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
@@ -167,6 +177,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetScreenAsync(id, cancellationToken);
     }
+    
     public async Task<bool> DeleteScreenAsync(int id, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
@@ -183,13 +194,16 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         var items = await query.OrderBy(e => e.TemplateId).Skip((page - 1) * pageSize).Take(pageSize).Select(TemplateProjection).ToListAsync(cancellationToken);
         return new(items, page, pageSize, total);
     }
+    
     public async Task<IReadOnlyList<SeatMatrixTemplateDto>> GetTemplatesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.SeatMatrixTemplates.AsNoTracking().Where(e => keys.Contains(e.TemplateId)).OrderBy(e => e.TemplateId).Select(TemplateProjection).ToListAsync(cancellationToken);
     }
+
     public Task<SeatMatrixTemplateDto?> GetTemplateAsync(int id, CancellationToken cancellationToken) =>
         db.SeatMatrixTemplates.AsNoTracking().Where(e => e.TemplateId == id).Select(TemplateProjection).SingleOrDefaultAsync(cancellationToken);
+    
     public async Task<SeatMatrixTemplateDto> CreateTemplateAsync(SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
     {
         var entity = new SeatMatrixTemplate();
@@ -198,6 +212,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         await db.SaveChangesAsync(cancellationToken);
         return await GetTemplateAsync(entity.TemplateId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
+    
     public async Task<SeatMatrixTemplateDto?> UpdateTemplateAsync(int id, SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.SeatMatrixTemplates.FindAsync([id], cancellationToken);
@@ -232,6 +247,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         entity.CountryCode = request.CountryCode;
         entity.TimeZoneId = request.TimeZoneId;
     }
+   
     private static void ApplyCinema(Cinema entity, CinemaRequest request)
     {
         entity.LocationId = request.LocationId;
@@ -242,6 +258,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         entity.Longitude = request.Longitude;
         entity.ExternalPlaceId = request.ExternalPlaceId;
     }
+    
     private static void ApplyScreen(Screen entity, ScreenRequest request)
     {
         entity.CinemaId = request.CinemaId;
@@ -251,6 +268,7 @@ public sealed class LocationService(LocationDbContext db) : ILocationService
         entity.LayoutVersion = request.LayoutVersion;
         entity.UpdatedAt = DateTime.UtcNow;
     }
+    
     private static void ApplyTemplate(SeatMatrixTemplate entity, SeatMatrixTemplateRequest request)
     {
         entity.Name = request.Name;
