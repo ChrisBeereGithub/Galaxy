@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Contracts;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Services.Interfaces;
@@ -36,7 +37,7 @@ public sealed class ReservationDomainService(
         var now = DateTime.UtcNow;
         var expiredIds = await (from reservation in db.Reservations.AsNoTracking()
                                 join booking in db.Bookings.AsNoTracking() on reservation.BookingId equals booking.BookingId
-                                where booking.Status == "RESERVED" && booking.ExpiresAt <= now
+                                where booking.Status == BookingStatus.Reserved && booking.ExpiresAt <= now
                                 orderby booking.BookingId
                                 select booking.BookingId).Take(100).ToListAsync(cancellationToken);
         foreach (var id in expiredIds)
@@ -45,10 +46,10 @@ public sealed class ReservationDomainService(
             var reservation = await db.Reservations.SingleAsync(r => r.BookingId == id, cancellationToken);
             var payment = await db.CheckoutPayments.SingleOrDefaultAsync(p => p.BookingId == id, cancellationToken);
             var booking = await db.Bookings.Include(b => b.SeatBookings).SingleAsync(b => b.BookingId == id, cancellationToken);
-            if (booking.Status == "RESERVED" && booking.ExpiresAt <= DateTime.UtcNow)
+            if (booking.Status == BookingStatus.Reserved && booking.ExpiresAt <= DateTime.UtcNow)
             {
-                booking.Status = "EXPIRED";
-                if (payment?.Status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE") payment.Status = "VOIDED";
+                booking.Status = BookingStatus.Expired;
+                if (payment?.Status is PaymentStatus.Authorized or PaymentStatus.CapturePending or PaymentStatus.ReadyForCapture) payment.Status = PaymentStatus.Voided;
                 db.ShowtimeSeatBookings.RemoveRange(booking.SeatBookings);
                 await db.SaveChangesAsync(cancellationToken);
             }
@@ -67,7 +68,7 @@ public sealed class ReservationDomainService(
         var occupied = await db.ShowtimeSeatBookings.Include(s => s.Booking)
             .Where(s => s.ShowtimeId == request.ShowtimeId && seatIds.Contains(s.SeatId))
             .ToListAsync(cancellationToken);
-        if (occupied.Any(s => s.Booking.Status != "RESERVED" ||
+        if (occupied.Any(s => s.Booking.Status != BookingStatus.Reserved ||
                               !s.Booking.ExpiresAt.HasValue || s.Booking.ExpiresAt > now)) return null;
 
         var expiredIds = occupied.Select(s => s.BookingId).Distinct().ToArray();
@@ -78,9 +79,9 @@ public sealed class ReservationDomainService(
             var expiredBookings = await db.Bookings.Where(b => expiredIds.Contains(b.BookingId)).ToListAsync(cancellationToken);
             var expiredSeats = await db.ShowtimeSeatBookings.Where(s => expiredIds.Contains(s.BookingId)).ToListAsync(cancellationToken);
             var payments = await db.CheckoutPayments.Where(p => expiredIds.Contains(p.BookingId) &&
-                (p.Status == "AUTHORIZED" || p.Status == "CAPTURE_PENDING" || p.Status == "READY_FOR_CAPTURE")).ToListAsync(cancellationToken);
-            foreach (var expiredBooking in expiredBookings) expiredBooking.Status = "EXPIRED";
-            foreach (var payment in payments) payment.Status = "VOIDED";
+                (p.Status == PaymentStatus.Authorized || p.Status == PaymentStatus.CapturePending || p.Status == PaymentStatus.ReadyForCapture)).ToListAsync(cancellationToken);
+            foreach (var expiredBooking in expiredBookings) expiredBooking.Status = BookingStatus.Expired;
+            foreach (var payment in payments) payment.Status = PaymentStatus.Voided;
             db.ShowtimeSeatBookings.RemoveRange(expiredSeats);
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -90,7 +91,7 @@ public sealed class ReservationDomainService(
             BookingReference = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(),
             CustomerId = request.CustomerId,
             ShowtimeId = request.ShowtimeId,
-            Status = "RESERVED",
+            Status = BookingStatus.Reserved,
             TotalAmount = seats.Sum(s => s.Price!.Value),
             ExpiresAt = now.AddMinutes(5),
             SeatBookings = seats.Select(s => new ShowtimeSeatBooking
@@ -99,7 +100,7 @@ public sealed class ReservationDomainService(
                 SeatId = s.SeatId!,
                 TicketCategory = s.TicketCategory!,
                 PricePaid = s.Price!.Value,
-                Status = "RESERVED"
+                Status = SeatStatus.Reserved
             }).ToList()
         };
         db.Bookings.Add(booking);

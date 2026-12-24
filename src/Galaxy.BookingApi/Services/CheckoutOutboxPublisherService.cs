@@ -1,6 +1,7 @@
 using System.Data;
 using Azure.Messaging.ServiceBus;
 using Galaxy.BookingApi.Checkout.Interfaces;
+using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Services;
 using Galaxy.BookingApi.Services.Interfaces;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Galaxy.BookingApi.Checkout;
 
 /// <summary>Claims and publishes durable checkout outbox messages without holding a database transaction during broker calls.</summary>
-public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckoutQueueService queue, ILogger<CheckoutOutboxPublisherService> logger, CheckoutFulfillmentPolicy fulfillment) : ICheckoutOutboxPublisherService
+public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckoutQueueService queue, ILogger<CheckoutOutboxPublisherService> logger, ICheckoutFulfillmentPolicyService fulfillment) : ICheckoutOutboxPublisherService
 {
     private static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
@@ -19,7 +20,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
     {
         var now = DateTime.UtcNow;
         var candidates = await db.Set<CheckoutOutboxMessage>().AsNoTracking()
-            .Where(m => m.Status == "PENDING" && m.NextAttemptAt <= now && (m.LeaseUntil == null || m.LeaseUntil <= now))
+            .Where(m => m.Status == CheckoutOutboxStatus.Pending && m.NextAttemptAt <= now && (m.LeaseUntil == null || m.LeaseUntil <= now))
             .OrderBy(m => m.NextAttemptAt).ThenBy(m => m.BookingId)
             .Select(m => m.BookingId).Take(20).ToListAsync(cancellationToken);
 
@@ -35,7 +36,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
         var now = DateTime.UtcNow;
         var leaseId = Guid.NewGuid();
         var claimed = await db.Set<CheckoutOutboxMessage>()
-            .Where(m => m.BookingId == bookingId && m.Status == "PENDING" && m.NextAttemptAt <= now && (m.LeaseUntil == null || m.LeaseUntil <= now))
+            .Where(m => m.BookingId == bookingId && m.Status == CheckoutOutboxStatus.Pending && m.NextAttemptAt <= now && (m.LeaseUntil == null || m.LeaseUntil <= now))
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.LeaseId, leaseId).SetProperty(m => m.LeaseUntil, now.Add(LeaseDuration)), cancellationToken);
         if (claimed == 0) return;
 
@@ -79,8 +80,8 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
 
     private async Task CancelAsync(int bookingId, Guid leaseId, CancellationToken cancellationToken)
     {
-        var updated = await db.Set<CheckoutOutboxMessage>().Where(m => m.BookingId == bookingId && m.Status == "PENDING" && m.LeaseId == leaseId)
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, "CANCELLED").SetProperty(m => m.LeaseId, (Guid?)null).SetProperty(m => m.LeaseUntil, (DateTime?)null), cancellationToken);
+        var updated = await db.Set<CheckoutOutboxMessage>().Where(m => m.BookingId == bookingId && m.Status == CheckoutOutboxStatus.Pending && m.LeaseId == leaseId)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, CheckoutOutboxStatus.Cancelled).SetProperty(m => m.LeaseId, (Guid?)null).SetProperty(m => m.LeaseUntil, (DateTime?)null), cancellationToken);
         if (updated != 0) logger.LogWarning("Cancelled checkout outbox publication for booking {BookingId}; the authorization or reservation is no longer eligible.", bookingId);
     }
 
@@ -89,7 +90,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
         var attempt = message.AttemptCount + 1;
         var delay = TimeSpan.FromSeconds(Math.Min(60, Math.Pow(2, Math.Min(attempt, 6))));
         var next = DateTime.UtcNow.Add(delay);
-        await db.Set<CheckoutOutboxMessage>().Where(m => m.BookingId == message.BookingId && m.Status == "PENDING" && m.LeaseId == leaseId)
+        await db.Set<CheckoutOutboxMessage>().Where(m => m.BookingId == message.BookingId && m.Status == CheckoutOutboxStatus.Pending && m.LeaseId == leaseId)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.AttemptCount, attempt).SetProperty(m => m.NextAttemptAt, next)
                 .SetProperty(m => m.LastError, error).SetProperty(m => m.LeaseId, (Guid?)null).SetProperty(m => m.LeaseUntil, (DateTime?)null), cancellationToken);
     }
@@ -97,7 +98,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
     private async Task MarkPublishedAsync(int bookingId, Guid leaseId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var message = await db.Set<CheckoutOutboxMessage>().SingleOrDefaultAsync(m => m.BookingId == bookingId && m.Status == "PENDING" && m.LeaseId == leaseId, cancellationToken);
+        var message = await db.Set<CheckoutOutboxMessage>().SingleOrDefaultAsync(m => m.BookingId == bookingId && m.Status == CheckoutOutboxStatus.Pending && m.LeaseId == leaseId, cancellationToken);
         if (message is null)
         {
             logger.LogWarning("Checkout outbox lease was lost after sending booking {BookingId}; a duplicate may have been published.", bookingId);
@@ -105,7 +106,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
         }
         var payment = await db.CheckoutPayments.SingleAsync(p => p.BookingId == bookingId, cancellationToken);
         var now = DateTime.UtcNow;
-        message.Status = "PUBLISHED";
+        message.Status = CheckoutOutboxStatus.Published;
         message.PublishedAt = now;
         message.LeaseId = null;
         message.LeaseUntil = null;

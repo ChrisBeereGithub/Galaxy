@@ -21,7 +21,7 @@ await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbCont
     services.AddScoped<ICheckoutPaymentEntityService, CheckoutPaymentEntityService>();
     services.AddScoped<IReservationDomainService, ReservationDomainService>();
     services.AddScoped<ICheckoutDomainService, CheckoutDomainService>();
-    services.AddScoped<CheckoutFulfillmentPolicy>();
+    services.AddScoped<ICheckoutFulfillmentPolicyService, CheckoutFulfillmentPolicyService>();
     services.AddScoped<ICheckoutQueueService, CheckoutQueueService>();
     services.AddScoped<ICheckoutOutboxPublisherService, CheckoutOutboxPublisherService>();
 

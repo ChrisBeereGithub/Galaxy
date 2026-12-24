@@ -1,6 +1,7 @@
 using Azure.Messaging.ServiceBus;
 using Galaxy.BookingApi.Checkout.Interfaces;
 using Galaxy.BookingApi.Services;
+using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,12 +49,12 @@ public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPay
             return Conflict(new ProblemDetails { Title = "Checkout unavailable", Detail = error, Status = 409 });
         }
 
-        if (result.Status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE")
+        if (result.Status is PaymentStatus.Authorized or PaymentStatus.CapturePending or PaymentStatus.ReadyForCapture)
         {
             await publisher.PublishAsync(bookingId, cancellationToken);
         }
 
-        return result.Status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE"
+        return result.Status is PaymentStatus.Authorized or PaymentStatus.CapturePending or PaymentStatus.ReadyForCapture
             ? AcceptedAtAction(nameof(Get), new { bookingId }, result)
             : Ok(result);
     }

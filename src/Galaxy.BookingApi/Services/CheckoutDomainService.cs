@@ -1,5 +1,6 @@
 using System.Data;
 using Galaxy.BookingApi.Checkout.Interfaces;
+using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Services.Interfaces;
 using Microsoft.Data.SqlClient;
@@ -7,11 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Galaxy.BookingApi.Services;
 
-/// <summary>Coordinates checkout operations across the domain</summary>
+/// <summary>Coordinates checkout operations across the domain.</summary>
 public sealed class CheckoutDomainService(
     BookingDbContext db,
     ILogger<CheckoutDomainService> logger,
-    ICheckoutQueueService queue) : ICheckoutDomainService
+    ICheckoutQueueService queue,
+    ICheckoutFulfillmentPolicyService fulfillment) : ICheckoutDomainService
 {
     public async Task<(CheckoutResult? Result, string? Error)> AuthorizeAsync(int bookingId, string outcome, CancellationToken cancellationToken)
     {
@@ -46,7 +48,7 @@ public sealed class CheckoutDomainService(
         var seats = await db.ReservationSeats.AsNoTracking()
             .Where(s => s.BookingId == bookingId).ToListAsync(cancellationToken);
         var ready = IsAuthorized(payment.Status) && payment.QueuePublishedAt is not null &&
-            CheckoutFulfillmentPolicy.CanFulfill(booking, reservation, seats, DateTime.UtcNow);
+            fulfillment.CanFulfill(booking, reservation, seats, DateTime.UtcNow);
         await transaction.CommitAsync(cancellationToken);
         return new CheckoutReadiness(bookingId, payment.Status, ready, booking.ExpiresAt);
     }
@@ -58,7 +60,7 @@ public sealed class CheckoutDomainService(
             try
             {
                 var (result, error) = await ConfirmCaptureOnceAsync(bookingId, cancellationToken);
-                if (result?.Status == "CAPTURED")
+                if (result?.Status == PaymentStatus.Captured)
                 {
                     db.ChangeTracker.Clear();
                     await CompleteQueueAsync(bookingId, cancellationToken);
@@ -90,18 +92,18 @@ public sealed class CheckoutDomainService(
             .SingleAsync(b => b.BookingId == bookingId, cancellationToken);
         var seats = await db.ReservationSeats.Where(s => s.BookingId == bookingId)
             .ToListAsync(cancellationToken);
-        if (!CheckoutFulfillmentPolicy.CanFulfill(booking, reservation, seats, DateTime.UtcNow))
+        if (!fulfillment.CanFulfill(booking, reservation, seats, DateTime.UtcNow))
             return (null, "The reservation has expired or its seats are no longer available.");
 
         var payment = new CheckoutPayment
         {
             BookingId = bookingId,
             MessageId = Guid.NewGuid(),
-            Status = outcome == "authorization_declined" ? "AUTH_DECLINED" : "AUTHORIZED",
+            Status = outcome == "authorization_declined" ? PaymentStatus.AuthDeclined : PaymentStatus.Authorized,
             Amount = reservation.Amount
         };
         db.CheckoutPayments.Add(payment);
-        if (payment.Status == "AUTHORIZED")
+        if (payment.Status == PaymentStatus.Authorized)
         {
             var now = DateTime.UtcNow;
             db.CheckoutOutboxMessages.Add(new CheckoutOutboxMessage
@@ -125,22 +127,22 @@ public sealed class CheckoutDomainService(
         if (reservation is null || payment is null)
             return (null, "A checkout payment was not found.");
 
-        if (payment.Status is not ("CAPTURED" or "CAPTURE_REVIEW"))
+        if (payment.Status is not (PaymentStatus.Captured or PaymentStatus.CaptureReview))
         {
             var booking = await db.Bookings.Include(b => b.SeatBookings)
                 .SingleAsync(b => b.BookingId == bookingId, cancellationToken);
             var seats = await db.ReservationSeats.Where(s => s.BookingId == bookingId)
                 .ToListAsync(cancellationToken);
             if (IsAuthorized(payment.Status) && payment.QueuePublishedAt is not null &&
-                CheckoutFulfillmentPolicy.CanFulfill(booking, reservation, seats, DateTime.UtcNow))
+                fulfillment.CanFulfill(booking, reservation, seats, DateTime.UtcNow))
             {
-                payment.Status = "CAPTURED";
-                booking.Status = "CONFIRMED";
-                foreach (var seat in booking.SeatBookings) seat.Status = "CONFIRMED";
+                payment.Status = PaymentStatus.Captured;
+                booking.Status = BookingStatus.Confirmed;
+                foreach (var seat in booking.SeatBookings) seat.Status = SeatStatus.Confirmed;
             }
             else
             {
-                payment.Status = "CAPTURE_REVIEW";
+                payment.Status = PaymentStatus.CaptureReview;
                 logger.LogWarning("Capture confirmation for booking {BookingId} requires reconciliation because checkout was not ready or the reservation cannot be fulfilled.", bookingId);
             }
             await db.SaveChangesAsync(cancellationToken);
@@ -165,7 +167,7 @@ public sealed class CheckoutDomainService(
     }
 
     private static bool IsAuthorized(string status) =>
-        status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE";
+        status is PaymentStatus.Authorized or PaymentStatus.CapturePending or PaymentStatus.ReadyForCapture;
 
     private static bool IsDeadlock(Exception exception) =>
         exception is SqlException { Number: 1205 } ||

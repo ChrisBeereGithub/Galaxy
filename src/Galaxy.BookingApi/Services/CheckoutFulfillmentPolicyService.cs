@@ -1,9 +1,11 @@
+using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Data;
+using Galaxy.BookingApi.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Galaxy.BookingApi.Services;
 
-public sealed class CheckoutFulfillmentPolicy(BookingDbContext db)
+public sealed class CheckoutFulfillmentPolicyService(BookingDbContext db) : ICheckoutFulfillmentPolicyService
 {
     public async Task<bool> IsOutboxEligibleAsync(int bookingId, CancellationToken cancellationToken)
     {
@@ -20,17 +22,17 @@ public sealed class CheckoutFulfillmentPolicy(BookingDbContext db)
             CanFulfill(booking, reservation, seats, DateTime.UtcNow);
     }
 
-    public static bool CanFulfill(Booking booking, Reservation reservation,
+    public bool CanFulfill(Booking booking, Reservation reservation,
         IReadOnlyCollection<ReservationSeat> seats, DateTime now) =>
-        booking.Status == "RESERVED" && booking.ExpiresAt is { } expires && expires > now &&
+        booking.Status == BookingStatus.Reserved && booking.ExpiresAt is { } expires && expires > now &&
         booking.ShowtimeId == reservation.ShowtimeId && reservation.SeatCount > 0 &&
         seats.Count == reservation.SeatCount && booking.SeatBookings.Count == reservation.SeatCount &&
         seats.All(expected => booking.SeatBookings.Any(actual =>
             actual.SeatId == expected.SeatId && actual.ShowtimeId == reservation.ShowtimeId &&
-            actual.Status == "RESERVED" && actual.TicketCategory == expected.TicketCategory &&
+            actual.Status == SeatStatus.Reserved && actual.TicketCategory == expected.TicketCategory &&
             actual.PricePaid == expected.Price)) &&
         booking.TotalAmount == reservation.Amount && seats.Sum(seat => seat.Price) == reservation.Amount;
 
     private static bool IsAuthorized(string status) =>
-        status is "AUTHORIZED" or "CAPTURE_PENDING" or "READY_FOR_CAPTURE";
+        status is PaymentStatus.Authorized or PaymentStatus.CapturePending or PaymentStatus.ReadyForCapture;
 }
