@@ -10,6 +10,9 @@ public sealed class PaymentCapturedHandler(FulfilmentDbContext db, ILogger<Payme
 {
     public async Task HandleAsync(PaymentCapturedEvent captured, string payload, CancellationToken cancellationToken)
     {
+        if (captured.BookingReference is not { Length: >= 8 and <= 12 } || string.IsNullOrWhiteSpace(captured.BookingReference))
+            throw new InvalidDataException("The captured booking reference must contain between 8 and 12 characters.");
+
         await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken))
         {
             var existing = await LockedBookingAsync(captured.BookingId, cancellationToken);
@@ -19,12 +22,13 @@ public sealed class PaymentCapturedHandler(FulfilmentDbContext db, ILogger<Payme
                 {
                     BookingId = captured.BookingId,
                     EventId = captured.EventId,
+                    BookingReference = captured.BookingReference,
                     Payload = payload,
                     ReceivedAt = DateTime.UtcNow
                 });
                 await db.SaveChangesAsync(cancellationToken);
             }
-            else if (existing.EventId != captured.EventId || existing.Payload != payload)
+            else if (existing.EventId != captured.EventId || existing.Payload != payload || existing.BookingReference != captured.BookingReference)
             {
                 throw new InvalidDataException("The booking already has a different captured event.");
             }

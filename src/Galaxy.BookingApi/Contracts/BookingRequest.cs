@@ -4,7 +4,7 @@ namespace Galaxy.BookingApi.Contracts;
 
 /// <summary>Creates or replaces a booking header. Seat bookings are read-only through the booking.</summary>
 public sealed record BookingRequest(
-    [Required, StringLength(8, MinimumLength = 8)] string BookingReference,
+    [Required, StringLength(12, MinimumLength = 8)] string BookingReference,
     Guid CustomerId,
     Guid ShowtimeId,
     [Required, StringLength(20, MinimumLength = 1)] string Status,

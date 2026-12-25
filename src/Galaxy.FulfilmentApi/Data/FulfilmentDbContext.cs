@@ -33,6 +33,7 @@ public sealed class FulfilmentDbContext(DbContextOptions<FulfilmentDbContext> op
             entity.HasKey(e => e.BookingId);
             entity.Property(e => e.BookingId).ValueGeneratedNever();
             entity.HasIndex(e => e.EventId).IsUnique();
+            entity.Property(e => e.BookingReference).HasMaxLength(12).IsRequired();
             entity.Property(e => e.Payload).IsRequired();
         });
     }

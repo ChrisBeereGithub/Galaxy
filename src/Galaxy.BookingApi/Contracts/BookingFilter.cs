@@ -8,4 +8,4 @@ public sealed record BookingFilter(
     [MaxLength(ReadLimits.MaxBatchSize)] Guid[]? CustomerIds = null,
     [MaxLength(ReadLimits.MaxBatchSize)] Guid[]? ShowtimeIds = null,
     [StringLength(20, MinimumLength = 1)] string? Status = null,
-    [StringLength(8, MinimumLength = 8)] string? BookingReference = null);
+    [StringLength(12, MinimumLength = 8)] string? BookingReference = null);

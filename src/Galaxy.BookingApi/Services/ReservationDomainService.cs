@@ -17,17 +17,29 @@ public sealed class ReservationDomainService(
     public async Task<ReservationResponse?> CreateAsync(ReservationRequest request, CancellationToken cancellationToken)
     {
         Validator.ValidateObject(request, new ValidationContext(request), validateAllProperties: true);
-        for (var attempt = 0; ; attempt++)
+        var deadlockRetries = 0;
+        var referenceRetries = 0;
+        for (;;)
         {
+            var reference = BookingReferenceGenerator.Generate();
             try
             {
-                return await CreateOnceAsync(request, cancellationToken);
+                return await CreateOnceAsync(request, reference, cancellationToken);
             }
-            catch (Exception exception) when (IsDeadlock(exception) && attempt < 2)
+            catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 } && referenceRetries < 4)
             {
+                db.ChangeTracker.Clear();
+                if (!await db.Bookings.AsNoTracking().AnyAsync(b => b.BookingReference == reference, cancellationToken))
+                    throw;
+                referenceRetries++;
+                logger.LogWarning("Retrying simulated reservation after a booking reference collision.");
+            }
+            catch (Exception exception) when (IsDeadlock(exception) && deadlockRetries < 2)
+            {
+                deadlockRetries++;
                 logger.LogWarning(exception, "Retrying simulated reservation after a database deadlock for showtime {ShowtimeId}.", request.ShowtimeId);
                 db.ChangeTracker.Clear();
-                await Task.Delay(TimeSpan.FromMilliseconds(50 * (attempt + 1)), cancellationToken);
+                await Task.Delay(TimeSpan.FromMilliseconds(50 * deadlockRetries), cancellationToken);
             }
         }
     }
@@ -58,7 +70,7 @@ public sealed class ReservationDomainService(
         }
     }
 
-    private async Task<ReservationResponse?> CreateOnceAsync(ReservationRequest request, CancellationToken cancellationToken)
+    private async Task<ReservationResponse?> CreateOnceAsync(ReservationRequest request, string reference, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var now = DateTime.UtcNow;
@@ -88,7 +100,7 @@ public sealed class ReservationDomainService(
 
         var booking = new Booking
         {
-            BookingReference = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(),
+            BookingReference = reference,
             CustomerId = request.CustomerId,
             ShowtimeId = request.ShowtimeId,
             Status = BookingStatus.Reserved,

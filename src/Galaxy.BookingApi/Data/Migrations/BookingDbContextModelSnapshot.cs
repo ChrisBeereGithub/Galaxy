@@ -32,7 +32,7 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.Property<string>("BookingReference")
                         .IsRequired()
                         .IsUnicode(false)
-                        .HasColumnType("char(8)");
+                        .HasColumnType("varchar(12)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()

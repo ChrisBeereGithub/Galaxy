@@ -31,6 +31,11 @@ namespace Galaxy.FulfilmentApi.Data.Migrations
                     b.Property<DateTime?>("BarcodeStubCompletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("BookingReference")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
                     b.Property<DateTime?>("EmailStubCompletedAt")
                         .HasColumnType("datetime2");
 

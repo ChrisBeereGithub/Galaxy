@@ -4,7 +4,7 @@ namespace Galaxy.BookingApi.Contracts;
 
 /// <summary>Partial update: omitted or null properties are left unchanged.</summary>
 public sealed record BookingPatch(
-    [StringLength(8, MinimumLength = 8)] string? BookingReference = null,
+    [StringLength(12, MinimumLength = 8)] string? BookingReference = null,
     Guid? CustomerId = null,
     Guid? ShowtimeId = null,
     [StringLength(20, MinimumLength = 1)] string? Status = null,

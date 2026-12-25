@@ -21,7 +21,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         {
             entity.ToTable("Bookings", Schema);
             entity.HasKey(e => e.BookingId);
-            entity.Property(e => e.BookingReference).HasColumnType("char(8)").IsUnicode(false).IsRequired();
+            entity.Property(e => e.BookingReference).HasColumnType("varchar(12)").IsUnicode(false).IsRequired();
             entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(8,2)").HasDefaultValue(0.00m);
             entity.Property(e => e.ExpiresAt).HasColumnType("datetime2(0)");

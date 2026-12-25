@@ -54,7 +54,8 @@ public sealed class PaymentCapturedSubscriber(ServiceBusClient client, IServiceS
             string.IsNullOrWhiteSpace(captured.LocationName) || string.IsNullOrWhiteSpace(captured.CountryCode) || string.IsNullOrWhiteSpace(captured.TimeZoneId) ||
             string.IsNullOrWhiteSpace(captured.Format) || string.IsNullOrWhiteSpace(captured.AudioLanguage) ||
             captured.CapturedAtUtc == default || captured.BookingCreatedAtUtc == default || captured.ShowtimeStartUtc == default || captured.ShowtimeEndUtc <= captured.ShowtimeStartUtc ||
-            string.IsNullOrWhiteSpace(captured.BookingReference) || string.IsNullOrWhiteSpace(captured.Currency) || captured.Seats is not { Count: > 0 } ||
+            captured.BookingReference is not { Length: >= 8 and <= 12 } || string.IsNullOrWhiteSpace(captured.BookingReference) ||
+            string.IsNullOrWhiteSpace(captured.Currency) || captured.Seats is not { Count: > 0 } ||
             captured.Seats.Any(s => s is null || string.IsNullOrWhiteSpace(s.SeatId) || string.IsNullOrWhiteSpace(s.TicketCategory)) ||
             args.Message.MessageId != captured.EventId.ToString("D") || args.Message.Subject != PaymentCapturedMessaging.Subject)
         {
