@@ -23,7 +23,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 [ApiController]
 [Route("showtimes")]
 public sealed class ShowtimesController(IShowtimeEntityService service)
-    : ControllerBase, IRestController<int, ShowtimeDto, ShowtimeFilter, ShowtimeRequest, ShowtimeRequest, ShowtimePatch>
+    : ControllerBase, IRestController<Guid, ShowtimeDto, ShowtimeFilter, ShowtimeRequest, ShowtimeRequest, ShowtimePatch>
 {
     [HttpGet]
     public Task<PagedResult<ShowtimeDto>> List(
@@ -35,12 +35,12 @@ public sealed class ShowtimesController(IShowtimeEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<ShowtimeDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetShowtimesAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ShowtimeDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ShowtimeDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetShowtimeAsync(id, cancellationToken);
         if (dto is null)
@@ -59,7 +59,7 @@ public sealed class ShowtimesController(IShowtimeEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<ShowtimeDto>> Update(int id, ShowtimeRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ShowtimeDto>> Update(Guid id, ShowtimeRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateShowtimeAsync(id, request, cancellationToken);
         if (dto is null)
@@ -71,7 +71,7 @@ public sealed class ShowtimesController(IShowtimeEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<ShowtimeDto>> Patch(int id, ShowtimePatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ShowtimeDto>> Patch(Guid id, ShowtimePatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchShowtimeAsync(id, request, cancellationToken);
         if (dto is null)
@@ -83,7 +83,7 @@ public sealed class ShowtimesController(IShowtimeEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteShowtimeAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

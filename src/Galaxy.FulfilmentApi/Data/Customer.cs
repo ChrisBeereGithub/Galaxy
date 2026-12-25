@@ -2,7 +2,7 @@ namespace Galaxy.FulfilmentApi.Data;
 
 public sealed class Customer
 {
-    public int CustomerId { get; set; }
+    public Guid CustomerId { get; set; } = Guid.NewGuid();
     public string Email { get; set; } = string.Empty;
     public string NormalizedEmail { get; private set; } = string.Empty;
     public string? FullName { get; set; }

@@ -20,13 +20,13 @@ public sealed class CinemaEntityService(LocationDbContext db) : ICinemasEntitySe
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<CinemaDto>> GetCinemasAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CinemaDto>> GetCinemasAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Cinemas.AsNoTracking().Where(e => keys.Contains(e.CinemaId)).OrderBy(e => e.CinemaId).Select(Projection).ToListAsync(cancellationToken);
     }
 
-    public Task<CinemaDto?> GetCinemaAsync(int id, CancellationToken cancellationToken) =>
+    public Task<CinemaDto?> GetCinemaAsync(Guid id, CancellationToken cancellationToken) =>
         db.Cinemas.AsNoTracking().Where(e => e.CinemaId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<CinemaDto> CreateCinemaAsync(CinemaRequest request, CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public sealed class CinemaEntityService(LocationDbContext db) : ICinemasEntitySe
         return await GetCinemaAsync(entity.CinemaId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<CinemaDto?> UpdateCinemaAsync(int id, CinemaRequest request, CancellationToken cancellationToken)
+    public async Task<CinemaDto?> UpdateCinemaAsync(Guid id, CinemaRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Cinemas.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -47,7 +47,7 @@ public sealed class CinemaEntityService(LocationDbContext db) : ICinemasEntitySe
         return await GetCinemaAsync(id, cancellationToken);
     }
 
-    public async Task<CinemaDto?> PatchCinemaAsync(int id, CinemaPatch patch, CancellationToken cancellationToken)
+    public async Task<CinemaDto?> PatchCinemaAsync(Guid id, CinemaPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Cinemas.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -62,7 +62,7 @@ public sealed class CinemaEntityService(LocationDbContext db) : ICinemasEntitySe
         return await GetCinemaAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteCinemaAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteCinemaAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Cinemas.FindAsync([id], cancellationToken);
         if (entity is null) return false;

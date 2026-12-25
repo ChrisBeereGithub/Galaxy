@@ -20,24 +20,24 @@ public sealed class TicketZoneEntityService(ShowtimeDbContext db) : ITicketZoneE
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<TicketZoneDto>> GetTicketZonesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TicketZoneDto>> GetTicketZonesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.TicketZones.AsNoTracking().Where(e => keys.Contains(e.TicketZoneId)).OrderBy(e => e.TicketZoneId).Select(ZoneProjection).ToListAsync(cancellationToken);
     }
 
-    public Task<TicketZoneDto?> GetTicketZoneAsync(string id, CancellationToken cancellationToken) =>
+    public Task<TicketZoneDto?> GetTicketZoneAsync(Guid id, CancellationToken cancellationToken) =>
         db.TicketZones.AsNoTracking().Where(e => e.TicketZoneId == id).Select(ZoneProjection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<TicketZoneDto> CreateTicketZoneAsync(TicketZoneCreateRequest request, CancellationToken cancellationToken)
     {
-        var entity = new TicketZone { TicketZoneId = request.TicketZoneId, Name = request.Name, DisplayOrder = request.DisplayOrder, IsActive = request.IsActive };
+        var entity = new TicketZone { Name = request.Name, DisplayOrder = request.DisplayOrder, IsActive = request.IsActive };
         db.TicketZones.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
         return await GetTicketZoneAsync(entity.TicketZoneId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<TicketZoneDto?> UpdateTicketZoneAsync(string id, TicketZoneRequest request, CancellationToken cancellationToken)
+    public async Task<TicketZoneDto?> UpdateTicketZoneAsync(Guid id, TicketZoneRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.TicketZones.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -48,7 +48,7 @@ public sealed class TicketZoneEntityService(ShowtimeDbContext db) : ITicketZoneE
         return await GetTicketZoneAsync(id, cancellationToken);
     }
 
-    public async Task<TicketZoneDto?> PatchTicketZoneAsync(string id, TicketZonePatch patch, CancellationToken cancellationToken)
+    public async Task<TicketZoneDto?> PatchTicketZoneAsync(Guid id, TicketZonePatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.TicketZones.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -59,7 +59,7 @@ public sealed class TicketZoneEntityService(ShowtimeDbContext db) : ITicketZoneE
         return await GetTicketZoneAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteTicketZoneAsync(string id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteTicketZoneAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.TicketZones.FindAsync([id], cancellationToken);
         if (entity is null) return false;

@@ -2,8 +2,8 @@ namespace Galaxy.LocationApi.Data;
 
 public sealed class Cinema
 {
-    public int CinemaId { get; set; }
-    public int LocationId { get; set; }
+    public Guid CinemaId { get; set; } = Guid.NewGuid();
+    public Guid LocationId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? AddressLine1 { get; set; }
     public string? Postcode { get; set; }

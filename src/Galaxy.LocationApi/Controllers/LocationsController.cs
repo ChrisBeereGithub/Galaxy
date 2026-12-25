@@ -22,7 +22,7 @@ namespace Galaxy.LocationApi.Controllers;
 [ApiController]
 [Route("locations")]
 public sealed class LocationsController(ILocationEntityService service)
-    : ControllerBase, IRestController<int, LocationDto, LocationFilter, LocationRequest, LocationRequest, LocationPatch>
+    : ControllerBase, IRestController<Guid, LocationDto, LocationFilter, LocationRequest, LocationRequest, LocationPatch>
 {
     [HttpGet]
     public Task<PagedResult<LocationDto>> List(
@@ -34,12 +34,12 @@ public sealed class LocationsController(ILocationEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<LocationDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetLocationsAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<LocationDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<LocationDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetLocationAsync(id, cancellationToken);
         if (dto is null)
@@ -58,7 +58,7 @@ public sealed class LocationsController(ILocationEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<LocationDto>> Update(int id, LocationRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<LocationDto>> Update(Guid id, LocationRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateLocationAsync(id, request, cancellationToken);
         if (dto is null)
@@ -70,7 +70,7 @@ public sealed class LocationsController(ILocationEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<LocationDto>> Patch(int id, LocationPatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<LocationDto>> Patch(Guid id, LocationPatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchLocationAsync(id, request, cancellationToken);
         if (dto is null)
@@ -82,7 +82,7 @@ public sealed class LocationsController(ILocationEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteLocationAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

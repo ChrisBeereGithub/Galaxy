@@ -20,13 +20,13 @@ public sealed class LocationEntityService(LocationDbContext db) : ILocationEntit
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<LocationDto>> GetLocationsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LocationDto>> GetLocationsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Locations.AsNoTracking().Where(e => keys.Contains(e.LocationId)).OrderBy(e => e.LocationId).Select(Projection).ToListAsync(cancellationToken);
     }
 
-    public Task<LocationDto?> GetLocationAsync(int id, CancellationToken cancellationToken) =>
+    public Task<LocationDto?> GetLocationAsync(Guid id, CancellationToken cancellationToken) =>
         db.Locations.AsNoTracking().Where(e => e.LocationId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<LocationDto> CreateLocationAsync(LocationRequest request, CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public sealed class LocationEntityService(LocationDbContext db) : ILocationEntit
         return await GetLocationAsync(entity.LocationId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<LocationDto?> UpdateLocationAsync(int id, LocationRequest request, CancellationToken cancellationToken)
+    public async Task<LocationDto?> UpdateLocationAsync(Guid id, LocationRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Locations.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -47,7 +47,7 @@ public sealed class LocationEntityService(LocationDbContext db) : ILocationEntit
         return await GetLocationAsync(id, cancellationToken);
     }
 
-    public async Task<LocationDto?> PatchLocationAsync(int id, LocationPatch patch, CancellationToken cancellationToken)
+    public async Task<LocationDto?> PatchLocationAsync(Guid id, LocationPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Locations.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -59,7 +59,7 @@ public sealed class LocationEntityService(LocationDbContext db) : ILocationEntit
         return await GetLocationAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteLocationAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteLocationAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Locations.FindAsync([id], cancellationToken);
         if (entity is null) return false;

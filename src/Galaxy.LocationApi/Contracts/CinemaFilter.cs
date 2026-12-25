@@ -3,6 +3,6 @@ using Galaxy.ServiceDefaults.Reads;
 
 namespace Galaxy.LocationApi.Contracts;
 
-/// <summary>List filter for <c>GET /cinemas</c>: <c>?locationIds=1&amp;locationIds=2</c>.</summary>
+/// <summary>List filter for <c>GET /cinemas</c>; location GUIDs may repeat.</summary>
 public sealed record CinemaFilter(
-    [MaxLength(ReadLimits.MaxBatchSize)] int[]? LocationIds = null);
+    [MaxLength(ReadLimits.MaxBatchSize)] Guid[]? LocationIds = null);

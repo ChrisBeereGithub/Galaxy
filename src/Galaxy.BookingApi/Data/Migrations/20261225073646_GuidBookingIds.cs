@@ -32,7 +32,28 @@ public partial class GuidBookingIds : Migration
         migrationBuilder.DropPrimaryKey("PK_Reservations", "Reservations", "booking");
         migrationBuilder.DropPrimaryKey("PK_CheckoutPayments", "CheckoutPayments", "booking");
         migrationBuilder.DropPrimaryKey("PK_CheckoutOutboxMessages", "CheckoutOutboxMessages", "booking");
-        migrationBuilder.DropPrimaryKey("PK_Bookings", "Bookings", "booking");
+        migrationBuilder.Sql("""
+            DECLARE @bookingPrimaryKey sysname;
+            SELECT @bookingPrimaryKey = kc.[name]
+            FROM sys.key_constraints AS kc
+            WHERE kc.[parent_object_id] = OBJECT_ID(N'[booking].[Bookings]')
+                AND kc.[type] = 'PK'
+                AND (SELECT COUNT(*) FROM sys.index_columns AS ic
+                     WHERE ic.[object_id] = kc.[parent_object_id]
+                         AND ic.[index_id] = kc.[unique_index_id]
+                         AND ic.[key_ordinal] > 0) = 1
+                AND EXISTS (SELECT 1 FROM sys.index_columns AS ic
+                            INNER JOIN sys.columns AS c ON c.[object_id] = ic.[object_id] AND c.[column_id] = ic.[column_id]
+                            WHERE ic.[object_id] = kc.[parent_object_id]
+                                AND ic.[index_id] = kc.[unique_index_id]
+                                AND ic.[key_ordinal] = 1 AND c.[name] = N'BookingId');
+
+            IF @bookingPrimaryKey IS NULL
+                THROW 50000, 'Expected booking.Bookings to have a primary key on BookingId.', 1;
+
+            DECLARE @dropBookingPrimaryKey nvarchar(max) = N'ALTER TABLE [booking].[Bookings] DROP CONSTRAINT ' + QUOTENAME(@bookingPrimaryKey);
+            EXEC sp_executesql @dropBookingPrimaryKey;
+            """);
 
         string[] tables = ["ShowtimeSeatBookings", "ReservationSeats", "Reservations", "PaymentCapturedOutboxMessages", "CheckoutPayments", "CheckoutOutboxMessages", "Bookings"];
         foreach (var table in tables)

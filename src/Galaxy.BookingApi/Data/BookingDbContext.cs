@@ -33,7 +33,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         modelBuilder.Entity<ShowtimeSeatBooking>(entity =>
         {
             entity.ToTable("ShowtimeSeatBookings", Schema);
-            entity.HasKey(e => new { e.ShowtimeId, e.SeatId }).HasName("PK_ShowtimeSeatBookings");
+            entity.HasKey(e => e.ShowtimeSeatBookingId).HasName("PK_ShowtimeSeatBookings");
+            entity.HasIndex(e => new { e.ShowtimeId, e.SeatId }).IsUnique();
             entity.Property(e => e.SeatId).HasMaxLength(10).IsUnicode(false).IsRequired();
             entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.PricePaid).HasColumnType("decimal(6,2)").IsRequired();
@@ -52,7 +53,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         modelBuilder.Entity<ReservationSeat>(entity =>
         {
             entity.ToTable("ReservationSeats", Schema);
-            entity.HasKey(e => new { e.BookingId, e.SeatId });
+            entity.HasKey(e => e.ReservationSeatId);
+            entity.HasIndex(e => new { e.BookingId, e.SeatId }).IsUnique();
             entity.Property(e => e.SeatId).HasMaxLength(10).IsUnicode(false).IsRequired();
             entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false).IsRequired();
             entity.Property(e => e.Price).HasColumnType("decimal(6,2)");

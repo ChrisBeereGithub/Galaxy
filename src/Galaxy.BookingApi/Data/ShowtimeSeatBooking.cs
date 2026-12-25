@@ -2,7 +2,8 @@ namespace Galaxy.BookingApi.Data;
 
 public sealed class ShowtimeSeatBooking
 {
-    public int ShowtimeId { get; set; }
+    public Guid ShowtimeSeatBookingId { get; set; } = Guid.NewGuid();
+    public Guid ShowtimeId { get; set; }
     public string SeatId { get; set; } = string.Empty;
     public Guid BookingId { get; set; }
     public string TicketCategory { get; set; } = string.Empty;

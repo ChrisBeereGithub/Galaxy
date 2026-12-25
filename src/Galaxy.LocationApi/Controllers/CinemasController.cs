@@ -23,7 +23,7 @@ namespace Galaxy.LocationApi.Controllers;
 [ApiController]
 [Route("cinemas")]
 public sealed class CinemasController(ICinemasEntityService service)
-    : ControllerBase, IRestController<int, CinemaDto, CinemaFilter, CinemaRequest, CinemaRequest, CinemaPatch>
+    : ControllerBase, IRestController<Guid, CinemaDto, CinemaFilter, CinemaRequest, CinemaRequest, CinemaPatch>
 {
     [HttpGet]
     public Task<PagedResult<CinemaDto>> List(
@@ -35,12 +35,12 @@ public sealed class CinemasController(ICinemasEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<CinemaDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetCinemasAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<CinemaDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<CinemaDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetCinemaAsync(id, cancellationToken);
         if (dto is null)
@@ -59,7 +59,7 @@ public sealed class CinemasController(ICinemasEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<CinemaDto>> Update(int id, CinemaRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CinemaDto>> Update(Guid id, CinemaRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateCinemaAsync(id, request, cancellationToken);
         if (dto is null)
@@ -71,7 +71,7 @@ public sealed class CinemasController(ICinemasEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<CinemaDto>> Patch(int id, CinemaPatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CinemaDto>> Patch(Guid id, CinemaPatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchCinemaAsync(id, request, cancellationToken);
         if (dto is null)
@@ -83,7 +83,7 @@ public sealed class CinemasController(ICinemasEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteCinemaAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

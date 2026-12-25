@@ -39,14 +39,14 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("sysutcdatetime()");
 
-                    b.Property<int>("CustomerId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<int>("ShowtimeId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("ShowtimeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -213,8 +213,8 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.Property<int>("SeatCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("ShowtimeId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("ShowtimeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("BookingId");
 
@@ -223,16 +223,21 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.ReservationSeat", b =>
                 {
+                    b.Property<Guid>("ReservationSeatId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("BookingId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(6,2)");
+
                     b.Property<string>("SeatId")
+                        .IsRequired()
                         .HasMaxLength(10)
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
-
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(6,2)");
 
                     b.Property<string>("TicketCategory")
                         .IsRequired()
@@ -240,26 +245,34 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
-                    b.HasKey("BookingId", "SeatId");
+                    b.HasKey("ReservationSeatId");
+
+                    b.HasIndex("BookingId", "SeatId")
+                        .IsUnique();
 
                     b.ToTable("ReservationSeats", "booking");
                 });
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.ShowtimeSeatBooking", b =>
                 {
-                    b.Property<int>("ShowtimeId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SeatId")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
+                    b.Property<Guid>("ShowtimeSeatBookingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("BookingId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("PricePaid")
                         .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("SeatId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<Guid>("ShowtimeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -273,11 +286,14 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
-                    b.HasKey("ShowtimeId", "SeatId")
+                    b.HasKey("ShowtimeSeatBookingId")
                         .HasName("PK_ShowtimeSeatBookings");
 
                     b.HasIndex("BookingId")
                         .HasDatabaseName("IX_SeatBookings_BookingId");
+
+                    b.HasIndex("ShowtimeId", "SeatId")
+                        .IsUnique();
 
                     b.ToTable("ShowtimeSeatBookings", "booking");
                 });

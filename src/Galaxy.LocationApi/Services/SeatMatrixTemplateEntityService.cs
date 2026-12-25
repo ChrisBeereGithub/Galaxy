@@ -19,13 +19,13 @@ public sealed class SeatMatrixTemplateEntityService(LocationDbContext db) : ISea
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<SeatMatrixTemplateDto>> GetTemplatesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<SeatMatrixTemplateDto>> GetTemplatesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.SeatMatrixTemplates.AsNoTracking().Where(e => keys.Contains(e.TemplateId)).OrderBy(e => e.TemplateId).Select(Projection).ToListAsync(cancellationToken);
     }
 
-    public Task<SeatMatrixTemplateDto?> GetTemplateAsync(int id, CancellationToken cancellationToken) =>
+    public Task<SeatMatrixTemplateDto?> GetTemplateAsync(Guid id, CancellationToken cancellationToken) =>
         db.SeatMatrixTemplates.AsNoTracking().Where(e => e.TemplateId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<SeatMatrixTemplateDto> CreateTemplateAsync(SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public sealed class SeatMatrixTemplateEntityService(LocationDbContext db) : ISea
         return await GetTemplateAsync(entity.TemplateId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<SeatMatrixTemplateDto?> UpdateTemplateAsync(int id, SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
+    public async Task<SeatMatrixTemplateDto?> UpdateTemplateAsync(Guid id, SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.SeatMatrixTemplates.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -46,7 +46,7 @@ public sealed class SeatMatrixTemplateEntityService(LocationDbContext db) : ISea
         return await GetTemplateAsync(id, cancellationToken);
     }
 
-    public async Task<SeatMatrixTemplateDto?> PatchTemplateAsync(int id, SeatMatrixTemplatePatch patch, CancellationToken cancellationToken)
+    public async Task<SeatMatrixTemplateDto?> PatchTemplateAsync(Guid id, SeatMatrixTemplatePatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.SeatMatrixTemplates.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -57,7 +57,7 @@ public sealed class SeatMatrixTemplateEntityService(LocationDbContext db) : ISea
         return await GetTemplateAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteTemplateAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteTemplateAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.SeatMatrixTemplates.FindAsync([id], cancellationToken);
         if (entity is null) return false;

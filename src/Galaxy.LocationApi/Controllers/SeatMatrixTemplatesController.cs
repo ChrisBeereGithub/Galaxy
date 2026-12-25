@@ -22,7 +22,7 @@ namespace Galaxy.LocationApi.Controllers;
 [ApiController]
 [Route("seat-matrix-templates")]
 public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityService service)
-    : ControllerBase, IRestController<int, SeatMatrixTemplateDto, NoFilter, SeatMatrixTemplateRequest, SeatMatrixTemplateRequest, SeatMatrixTemplatePatch>
+    : ControllerBase, IRestController<Guid, SeatMatrixTemplateDto, NoFilter, SeatMatrixTemplateRequest, SeatMatrixTemplateRequest, SeatMatrixTemplatePatch>
 {
     [HttpGet]
     public Task<PagedResult<SeatMatrixTemplateDto>> List(
@@ -34,12 +34,12 @@ public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityServi
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<SeatMatrixTemplateDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetTemplatesAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<SeatMatrixTemplateDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<SeatMatrixTemplateDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetTemplateAsync(id, cancellationToken);
         if (dto is null)
@@ -58,7 +58,7 @@ public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityServi
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<SeatMatrixTemplateDto>> Update(int id, SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<SeatMatrixTemplateDto>> Update(Guid id, SeatMatrixTemplateRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateTemplateAsync(id, request, cancellationToken);
         if (dto is null)
@@ -70,7 +70,7 @@ public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityServi
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<SeatMatrixTemplateDto>> Patch(int id, SeatMatrixTemplatePatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<SeatMatrixTemplateDto>> Patch(Guid id, SeatMatrixTemplatePatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchTemplateAsync(id, request, cancellationToken);
         if (dto is null)
@@ -82,7 +82,7 @@ public sealed class SeatMatrixTemplatesController(ISeatMatrixTemplateEntityServi
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteTemplateAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

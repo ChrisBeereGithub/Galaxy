@@ -20,13 +20,13 @@ public sealed class ScreenEntityService(LocationDbContext db) : IScreenEntitySer
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<ScreenDto>> GetScreensAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ScreenDto>> GetScreensAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Screens.AsNoTracking().Where(e => keys.Contains(e.ScreenId)).OrderBy(e => e.ScreenId).Select(Projection).ToListAsync(cancellationToken);
     }
 
-    public Task<ScreenDto?> GetScreenAsync(int id, CancellationToken cancellationToken) =>
+    public Task<ScreenDto?> GetScreenAsync(Guid id, CancellationToken cancellationToken) =>
         db.Screens.AsNoTracking().Where(e => e.ScreenId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<ScreenDto> CreateScreenAsync(ScreenRequest request, CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public sealed class ScreenEntityService(LocationDbContext db) : IScreenEntitySer
         return await GetScreenAsync(entity.ScreenId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<ScreenDto?> UpdateScreenAsync(int id, ScreenRequest request, CancellationToken cancellationToken)
+    public async Task<ScreenDto?> UpdateScreenAsync(Guid id, ScreenRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -47,7 +47,7 @@ public sealed class ScreenEntityService(LocationDbContext db) : IScreenEntitySer
         return await GetScreenAsync(id, cancellationToken);
     }
 
-    public async Task<ScreenDto?> PatchScreenAsync(int id, ScreenPatch patch, CancellationToken cancellationToken)
+    public async Task<ScreenDto?> PatchScreenAsync(Guid id, ScreenPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -61,7 +61,7 @@ public sealed class ScreenEntityService(LocationDbContext db) : IScreenEntitySer
         return await GetScreenAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteScreenAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteScreenAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Screens.FindAsync([id], cancellationToken);
         if (entity is null) return false;

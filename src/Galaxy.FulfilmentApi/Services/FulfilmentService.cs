@@ -30,14 +30,14 @@ public sealed class FulfilmentService(FulfilmentDbContext db, IConfiguration con
     }
 
     /// <summary>Gets customers matching the supplied identifiers.</summary>
-    public async Task<IReadOnlyList<CustomerDto>> GetCustomersAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CustomerDto>> GetCustomersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Customers.AsNoTracking().Where(e => keys.Contains(e.CustomerId)).OrderBy(e => e.CustomerId).Select(CustomerProjection).ToListAsync(cancellationToken);
     }
 
     /// <summary>Gets a customer by identifier.</summary>
-    public Task<CustomerDto?> GetCustomerAsync(int id, CancellationToken cancellationToken) =>
+    public Task<CustomerDto?> GetCustomerAsync(Guid id, CancellationToken cancellationToken) =>
         db.Customers.AsNoTracking().Where(e => e.CustomerId == id).Select(CustomerProjection).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>Creates a customer.</summary>
@@ -51,7 +51,7 @@ public sealed class FulfilmentService(FulfilmentDbContext db, IConfiguration con
     }
 
     /// <summary>Replaces a customer.</summary>
-    public async Task<CustomerDto?> UpdateCustomerAsync(int id, CustomerRequest request, CancellationToken cancellationToken)
+    public async Task<CustomerDto?> UpdateCustomerAsync(Guid id, CustomerRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Customers.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -61,7 +61,7 @@ public sealed class FulfilmentService(FulfilmentDbContext db, IConfiguration con
     }
 
     /// <summary>Patches a customer.</summary>
-    public async Task<CustomerDto?> PatchCustomerAsync(int id, CustomerPatch patch, CancellationToken cancellationToken)
+    public async Task<CustomerDto?> PatchCustomerAsync(Guid id, CustomerPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Customers.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -75,7 +75,7 @@ public sealed class FulfilmentService(FulfilmentDbContext db, IConfiguration con
     }
 
     /// <summary>Deletes a customer.</summary>
-    public async Task<bool> DeleteCustomerAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteCustomerAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Customers.FindAsync([id], cancellationToken);
         if (entity is null) return false;
@@ -85,9 +85,10 @@ public sealed class FulfilmentService(FulfilmentDbContext db, IConfiguration con
     }
 
     /// <summary>Sends a plain-text email to a customer through the configured SMTP server.</summary>
-    public async Task<EmailSubmissionResult> SendEmailAsync(int customerId, string subject, string body, CancellationToken cancellationToken)
+    public async Task<EmailSubmissionResult> SendEmailAsync(Guid customerId, string subject, string body, CancellationToken cancellationToken)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(customerId);
+        if (customerId == Guid.Empty)
+            throw new ArgumentException("Customer ID must not be empty.", nameof(customerId));
         ArgumentException.ThrowIfNullOrWhiteSpace(subject);
         ArgumentNullException.ThrowIfNull(body);
 

@@ -2,9 +2,9 @@ namespace Galaxy.ShowtimeApi.Data;
 
 public sealed class Showtime
 {
-    public int ShowtimeId { get; set; }
-    public int ScreenId { get; set; }
-    public int FilmId { get; set; }
+    public Guid ShowtimeId { get; set; } = Guid.NewGuid();
+    public Guid ScreenId { get; set; }
+    public Guid FilmId { get; set; }
     public DateTime StartTimeUtc { get; set; }
     public DateTime EndTimeUtc { get; set; }
     public string Format { get; set; } = "2D";

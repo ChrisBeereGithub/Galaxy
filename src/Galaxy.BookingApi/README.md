@@ -7,8 +7,10 @@ The development-only flow is **reserve seats -> authorize and queue checkout -> 
 1. **Reserve:** `POST /reservations` creates a managed booking and holds the requested seats for five minutes. For example:
 
    ```json
-   {"customerId":1,"showtimeId":1,"seats":[{"seatId":"A1","ticketCategory":"ADULT","price":12.50}]}
+   {"customerId":"2a88f814-86a7-42d2-9922-d8b9b80cb53a","showtimeId":"d721699f-194c-4c3b-a1ec-d2e5a89a0a13","seats":[{"seatId":"A1","ticketCategory":"ADULT","price":12.50}]}
    ```
+
+   Customer and showtime IDs are GUIDs; seat IDs remain seat labels. The GUID cutover requires empty affected tables and a fresh Service Bus namespace. Apply all API migrations and restart the peer services before attempting captured-payment enrichment.
 
    A successful request returns 201 with the booking ID and expiry; unavailable seats return 409. The service records the original seats and prices for later checks. It can reclaim expired managed holds; a background worker also expires old reservations and voids their simulated authorizations.
 

@@ -22,7 +22,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 [ApiController]
 [Route("films")]
 public sealed class FilmsController(IFilmEntityService service)
-    : ControllerBase, IRestController<int, FilmDto, FilmFilter, FilmRequest, FilmRequest, FilmPatch>
+    : ControllerBase, IRestController<Guid, FilmDto, FilmFilter, FilmRequest, FilmRequest, FilmPatch>
 {
     [HttpGet]
     public Task<PagedResult<FilmDto>> List(
@@ -34,12 +34,12 @@ public sealed class FilmsController(IFilmEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<FilmDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetFilmsAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<FilmDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<FilmDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetFilmAsync(id, cancellationToken);
         if (dto is null)
@@ -58,7 +58,7 @@ public sealed class FilmsController(IFilmEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<FilmDto>> Update(int id, FilmRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<FilmDto>> Update(Guid id, FilmRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateFilmAsync(id, request, cancellationToken);
         if (dto is null)
@@ -70,7 +70,7 @@ public sealed class FilmsController(IFilmEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<FilmDto>> Patch(int id, FilmPatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<FilmDto>> Patch(Guid id, FilmPatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchFilmAsync(id, request, cancellationToken);
         if (dto is null)
@@ -82,7 +82,7 @@ public sealed class FilmsController(IFilmEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteFilmAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

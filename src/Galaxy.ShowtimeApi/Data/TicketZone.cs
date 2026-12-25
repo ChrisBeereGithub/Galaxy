@@ -2,7 +2,7 @@ namespace Galaxy.ShowtimeApi.Data;
 
 public sealed class TicketZone
 {
-    public string TicketZoneId { get; set; } = string.Empty;
+    public Guid TicketZoneId { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; }

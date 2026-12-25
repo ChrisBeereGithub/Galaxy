@@ -23,7 +23,7 @@ namespace Galaxy.LocationApi.Controllers;
 [ApiController]
 [Route("screens")]
 public sealed class ScreensController(IScreenEntityService service)
-    : ControllerBase, IRestController<int, ScreenDto, ScreenFilter, ScreenRequest, ScreenRequest, ScreenPatch>
+    : ControllerBase, IRestController<Guid, ScreenDto, ScreenFilter, ScreenRequest, ScreenRequest, ScreenPatch>
 {
     [HttpGet]
     public Task<PagedResult<ScreenDto>> List(
@@ -35,12 +35,12 @@ public sealed class ScreensController(IScreenEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<ScreenDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetScreensAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ScreenDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ScreenDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetScreenAsync(id, cancellationToken);
         if (dto is null)
@@ -59,7 +59,7 @@ public sealed class ScreensController(IScreenEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<ScreenDto>> Update(int id, ScreenRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ScreenDto>> Update(Guid id, ScreenRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateScreenAsync(id, request, cancellationToken);
         if (dto is null)
@@ -71,7 +71,7 @@ public sealed class ScreensController(IScreenEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<ScreenDto>> Patch(int id, ScreenPatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ScreenDto>> Patch(Guid id, ScreenPatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchScreenAsync(id, request, cancellationToken);
         if (dto is null)
@@ -83,7 +83,7 @@ public sealed class ScreensController(IScreenEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteScreenAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

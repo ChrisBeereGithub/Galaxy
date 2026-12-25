@@ -25,11 +25,9 @@ namespace Galaxy.ShowtimeApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.ShowtimeApi.Data.Film", b =>
                 {
-                    b.Property<int>("FilmId")
+                    b.Property<Guid>("FilmId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FilmId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AgeRating")
                         .IsRequired()
@@ -73,11 +71,9 @@ namespace Galaxy.ShowtimeApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.ShowtimeApi.Data.Showtime", b =>
                 {
-                    b.Property<int>("ShowtimeId")
+                    b.Property<Guid>("ShowtimeId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ShowtimeId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AudioLanguage")
                         .IsRequired()
@@ -95,8 +91,8 @@ namespace Galaxy.ShowtimeApi.Data.Migrations
                     b.Property<DateTime>("EndTimeUtc")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<int>("FilmId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("FilmId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Format")
                         .IsRequired()
@@ -116,8 +112,8 @@ namespace Galaxy.ShowtimeApi.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<int>("ScreenId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("ScreenId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("StartTimeUtc")
                         .HasColumnType("datetime2(0)");
@@ -143,36 +139,41 @@ namespace Galaxy.ShowtimeApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.ShowtimeApi.Data.ShowtimeTicketZonePricing", b =>
                 {
-                    b.Property<int>("ShowtimeId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TicketZoneId")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("TicketCategory")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
+                    b.Property<Guid>("ShowtimeTicketZonePricingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(6,2)");
 
-                    b.HasKey("ShowtimeId", "TicketZoneId", "TicketCategory")
+                    b.Property<Guid>("ShowtimeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TicketCategory")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<Guid>("TicketZoneId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ShowtimeTicketZonePricingId")
                         .HasName("PK_ShowtimeTicketZonePricing");
 
                     b.HasIndex("TicketZoneId");
+
+                    b.HasIndex("ShowtimeId", "TicketZoneId", "TicketCategory")
+                        .IsUnique();
 
                     b.ToTable("ShowtimeTicketZonePricing", "showtime");
                 });
 
             modelBuilder.Entity("Galaxy.ShowtimeApi.Data.TicketZone", b =>
                 {
-                    b.Property<string>("TicketZoneId")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
+                    b.Property<Guid>("TicketZoneId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()

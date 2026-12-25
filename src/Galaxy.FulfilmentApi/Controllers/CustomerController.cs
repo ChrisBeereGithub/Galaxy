@@ -22,7 +22,7 @@ namespace Galaxy.FulfilmentApi.Controllers;
 [ApiController]
 [Route("customers")]
 public sealed class CustomerController(IFulfilmentService service)
-    : ControllerBase, IRestController<int, CustomerDto, CustomerFilter, CustomerRequest, CustomerRequest, CustomerPatch>
+    : ControllerBase, IRestController<Guid, CustomerDto, CustomerFilter, CustomerRequest, CustomerRequest, CustomerPatch>
 {
     [HttpGet]
     public Task<PagedResult<CustomerDto>> List(
@@ -34,12 +34,12 @@ public sealed class CustomerController(IFulfilmentService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<CustomerDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] int[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetCustomersAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<CustomerDto>> Get(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<CustomerDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetCustomerAsync(id, cancellationToken);
         if (dto is null)
@@ -58,7 +58,7 @@ public sealed class CustomerController(IFulfilmentService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<CustomerDto>> Update(int id, CustomerRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CustomerDto>> Update(Guid id, CustomerRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateCustomerAsync(id, request, cancellationToken);
         if (dto is null)
@@ -70,7 +70,7 @@ public sealed class CustomerController(IFulfilmentService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<CustomerDto>> Patch(int id, CustomerPatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CustomerDto>> Patch(Guid id, CustomerPatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchCustomerAsync(id, request, cancellationToken);
         if (dto is null)
@@ -82,7 +82,7 @@ public sealed class CustomerController(IFulfilmentService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteCustomerAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

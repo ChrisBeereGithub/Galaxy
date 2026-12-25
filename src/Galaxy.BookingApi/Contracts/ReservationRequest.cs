@@ -4,16 +4,16 @@ namespace Galaxy.BookingApi.Contracts;
 
 public sealed class ReservationRequest : IValidatableObject
 {
-    public int CustomerId { get; set; }
-    public int ShowtimeId { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid ShowtimeId { get; set; }
     public List<ReservationSeatRequest?>? Seats { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (CustomerId <= 0)
-            yield return new ValidationResult("CustomerId must be positive.", [nameof(CustomerId)]);
-        if (ShowtimeId <= 0)
-            yield return new ValidationResult("ShowtimeId must be positive.", [nameof(ShowtimeId)]);
+        if (CustomerId == Guid.Empty)
+            yield return new ValidationResult("CustomerId must not be empty.", [nameof(CustomerId)]);
+        if (ShowtimeId == Guid.Empty)
+            yield return new ValidationResult("ShowtimeId must not be empty.", [nameof(ShowtimeId)]);
         if (Seats is null || Seats.Count is < 1 or > 100)
         {
             yield return new ValidationResult("Provide between 1 and 100 seats.", [nameof(Seats)]);
@@ -61,7 +61,7 @@ public sealed class ReservationSeatRequest
 }
 
 public sealed record ReservationResponse(
-    Guid BookingId, string BookingReference, int CustomerId, int ShowtimeId, string Status,
+    Guid BookingId, string BookingReference, Guid CustomerId, Guid ShowtimeId, string Status,
     decimal TotalAmount, DateTime ExpiresAt, DateTime CreatedAt, IReadOnlyList<ReservationSeatResponse> Seats);
 
 public sealed record ReservationSeatResponse(string SeatId, string TicketCategory, decimal Price, string Status);

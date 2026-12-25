@@ -8,7 +8,7 @@ public sealed class CapturedBookingEnricher(IHttpClientFactory clients, IConfigu
     public async Task<PaymentCapturedEvent> CreateAsync(CapturedBookingDraft draft, CancellationToken cancellationToken)
     {
         if (draft.EventId == Guid.Empty || draft.PaymentId == Guid.Empty || draft.BookingId == Guid.Empty ||
-            draft.CustomerId <= 0 || draft.ShowtimeId <= 0 || string.IsNullOrWhiteSpace(draft.BookingReference) ||
+            draft.CustomerId == Guid.Empty || draft.ShowtimeId == Guid.Empty || string.IsNullOrWhiteSpace(draft.BookingReference) ||
             draft.Seats is not { Count: > 0 } || draft.Seats.Any(s => s is null || string.IsNullOrWhiteSpace(s.SeatId) || string.IsNullOrWhiteSpace(s.TicketCategory)))
             throw new InvalidDataException("The captured booking draft is incomplete.");
 
@@ -45,9 +45,9 @@ public sealed class CapturedBookingEnricher(IHttpClientFactory clients, IConfigu
     }
 
     private sealed record Customer(string Email, string? FullName);
-    private sealed record Showtime(int FilmId, int ScreenId, DateTime StartTimeUtc, DateTime EndTimeUtc, string Format, string AudioLanguage, bool HasSubtitles, bool HasAudioDescription);
+    private sealed record Showtime(Guid FilmId, Guid ScreenId, DateTime StartTimeUtc, DateTime EndTimeUtc, string Format, string AudioLanguage, bool HasSubtitles, bool HasAudioDescription);
     private sealed record Film(string Title);
-    private sealed record Screen(int CinemaId, string Name);
-    private sealed record Cinema(int LocationId, string Name, string? AddressLine1, string? Postcode);
+    private sealed record Screen(Guid CinemaId, string Name);
+    private sealed record Cinema(Guid LocationId, string Name, string? AddressLine1, string? Postcode);
     private sealed record Location(string Name, string? Region, string CountryCode, string TimeZoneId);
 }

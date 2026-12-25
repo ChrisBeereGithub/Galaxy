@@ -22,7 +22,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 [ApiController]
 [Route("ticket-zones")]
 public sealed class TicketZonesController(ITicketZoneEntityService service)
-    : ControllerBase, IRestController<string, TicketZoneDto, TicketZoneFilter, TicketZoneCreateRequest, TicketZoneRequest, TicketZonePatch>
+    : ControllerBase, IRestController<Guid, TicketZoneDto, TicketZoneFilter, TicketZoneCreateRequest, TicketZoneRequest, TicketZonePatch>
 {
     [HttpGet]
     public Task<PagedResult<TicketZoneDto>> List(
@@ -34,12 +34,12 @@ public sealed class TicketZonesController(ITicketZoneEntityService service)
 
     [HttpGet("batch")]
     public Task<IReadOnlyList<TicketZoneDto>> Batch(
-        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] string[] ids,
+        [FromQuery, MinLength(1), MaxLength(ReadLimits.MaxBatchSize)] Guid[] ids,
         CancellationToken cancellationToken) =>
         service.GetTicketZonesAsync(ids, cancellationToken);
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<TicketZoneDto>> Get(string id, CancellationToken cancellationToken)
+    public async Task<ActionResult<TicketZoneDto>> Get(Guid id, CancellationToken cancellationToken)
     {
         var dto = await service.GetTicketZoneAsync(id, cancellationToken);
         if (dto is null)
@@ -58,7 +58,7 @@ public sealed class TicketZonesController(ITicketZoneEntityService service)
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<TicketZoneDto>> Update(string id, TicketZoneRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<TicketZoneDto>> Update(Guid id, TicketZoneRequest request, CancellationToken cancellationToken)
     {
         var dto = await service.UpdateTicketZoneAsync(id, request, cancellationToken);
         if (dto is null)
@@ -70,7 +70,7 @@ public sealed class TicketZonesController(ITicketZoneEntityService service)
     }
 
     [HttpPatch("{id}")]
-    public async Task<ActionResult<TicketZoneDto>> Patch(string id, TicketZonePatch request, CancellationToken cancellationToken)
+    public async Task<ActionResult<TicketZoneDto>> Patch(Guid id, TicketZonePatch request, CancellationToken cancellationToken)
     {
         var dto = await service.PatchTicketZoneAsync(id, request, cancellationToken);
         if (dto is null)
@@ -82,7 +82,7 @@ public sealed class TicketZonesController(ITicketZoneEntityService service)
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         return await service.DeleteTicketZoneAsync(id, cancellationToken) ? NoContent() : NotFound();
     }

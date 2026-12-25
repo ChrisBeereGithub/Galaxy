@@ -27,13 +27,13 @@ public sealed class ShowtimeEntityService(ShowtimeDbContext db) : IShowtimeEntit
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<ShowtimeDto>> GetShowtimesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ShowtimeDto>> GetShowtimesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Showtimes.AsNoTracking().Where(e => keys.Contains(e.ShowtimeId)).OrderBy(e => e.ShowtimeId).Select(ShowtimeProjection).ToListAsync(cancellationToken);
     }
 
-    public Task<ShowtimeDto?> GetShowtimeAsync(int id, CancellationToken cancellationToken) =>
+    public Task<ShowtimeDto?> GetShowtimeAsync(Guid id, CancellationToken cancellationToken) =>
         db.Showtimes.AsNoTracking().Where(e => e.ShowtimeId == id).Select(ShowtimeProjection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<ShowtimeDto> CreateShowtimeAsync(ShowtimeRequest request, CancellationToken cancellationToken)
@@ -45,7 +45,7 @@ public sealed class ShowtimeEntityService(ShowtimeDbContext db) : IShowtimeEntit
         return await GetShowtimeAsync(entity.ShowtimeId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<ShowtimeDto?> UpdateShowtimeAsync(int id, ShowtimeRequest request, CancellationToken cancellationToken)
+    public async Task<ShowtimeDto?> UpdateShowtimeAsync(Guid id, ShowtimeRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Showtimes.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -54,7 +54,7 @@ public sealed class ShowtimeEntityService(ShowtimeDbContext db) : IShowtimeEntit
         return await GetShowtimeAsync(id, cancellationToken);
     }
 
-    public async Task<ShowtimeDto?> PatchShowtimeAsync(int id, ShowtimePatch patch, CancellationToken cancellationToken)
+    public async Task<ShowtimeDto?> PatchShowtimeAsync(Guid id, ShowtimePatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Showtimes.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -71,7 +71,7 @@ public sealed class ShowtimeEntityService(ShowtimeDbContext db) : IShowtimeEntit
         return await GetShowtimeAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteShowtimeAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteShowtimeAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Showtimes.FindAsync([id], cancellationToken);
         if (entity is null) return false;

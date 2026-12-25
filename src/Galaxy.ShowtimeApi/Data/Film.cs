@@ -2,7 +2,7 @@ namespace Galaxy.ShowtimeApi.Data;
 
 public sealed class Film
 {
-    public int FilmId { get; set; }
+    public Guid FilmId { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = string.Empty;
     public string? Synopsis { get; set; }
     public int RuntimeMinutes { get; set; }

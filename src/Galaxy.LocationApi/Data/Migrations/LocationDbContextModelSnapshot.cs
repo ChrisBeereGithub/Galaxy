@@ -25,11 +25,9 @@ namespace Galaxy.LocationApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.LocationApi.Data.Cinema", b =>
                 {
-                    b.Property<int>("CinemaId")
+                    b.Property<Guid>("CinemaId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CinemaId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AddressLine1")
                         .HasMaxLength(150)
@@ -48,8 +46,8 @@ namespace Galaxy.LocationApi.Data.Migrations
                     b.Property<decimal>("Latitude")
                         .HasColumnType("decimal(9,6)");
 
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Longitude")
                         .HasColumnType("decimal(9,6)");
@@ -78,11 +76,9 @@ namespace Galaxy.LocationApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.LocationApi.Data.Location", b =>
                 {
-                    b.Property<int>("LocationId")
+                    b.Property<Guid>("LocationId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LocationId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CountryCode")
                         .IsRequired()
@@ -124,14 +120,12 @@ namespace Galaxy.LocationApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.LocationApi.Data.Screen", b =>
                 {
-                    b.Property<int>("ScreenId")
+                    b.Property<Guid>("ScreenId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("uniqueidentifier");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ScreenId"));
-
-                    b.Property<int>("CinemaId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("CinemaId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("LayoutVersion")
                         .ValueGeneratedOnAdd()
@@ -171,11 +165,9 @@ namespace Galaxy.LocationApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.LocationApi.Data.SeatMatrixTemplate", b =>
                 {
-                    b.Property<int>("TemplateId")
+                    b.Property<Guid>("TemplateId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TemplateId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Name")
                         .IsRequired()

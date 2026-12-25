@@ -20,13 +20,13 @@ public sealed class FilmEntityService(ShowtimeDbContext db) : IFilmEntityService
         return new(items, page, pageSize, total);
     }
 
-    public async Task<IReadOnlyList<FilmDto>> GetFilmsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FilmDto>> GetFilmsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Films.AsNoTracking().Where(e => keys.Contains(e.FilmId)).OrderBy(e => e.FilmId).Select(FilmProjection).ToListAsync(cancellationToken);
     }
 
-    public Task<FilmDto?> GetFilmAsync(int id, CancellationToken cancellationToken) =>
+    public Task<FilmDto?> GetFilmAsync(Guid id, CancellationToken cancellationToken) =>
         db.Films.AsNoTracking().Where(e => e.FilmId == id).Select(FilmProjection).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<FilmDto> CreateFilmAsync(FilmRequest request, CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public sealed class FilmEntityService(ShowtimeDbContext db) : IFilmEntityService
         return await GetFilmAsync(entity.FilmId, cancellationToken) ?? throw new InvalidOperationException("The created row could not be read back.");
     }
 
-    public async Task<FilmDto?> UpdateFilmAsync(int id, FilmRequest request, CancellationToken cancellationToken)
+    public async Task<FilmDto?> UpdateFilmAsync(Guid id, FilmRequest request, CancellationToken cancellationToken)
     {
         var entity = await db.Films.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -47,7 +47,7 @@ public sealed class FilmEntityService(ShowtimeDbContext db) : IFilmEntityService
         return await GetFilmAsync(id, cancellationToken);
     }
 
-    public async Task<FilmDto?> PatchFilmAsync(int id, FilmPatch patch, CancellationToken cancellationToken)
+    public async Task<FilmDto?> PatchFilmAsync(Guid id, FilmPatch patch, CancellationToken cancellationToken)
     {
         var entity = await db.Films.FindAsync([id], cancellationToken);
         if (entity is null) return null;
@@ -62,7 +62,7 @@ public sealed class FilmEntityService(ShowtimeDbContext db) : IFilmEntityService
         return await GetFilmAsync(id, cancellationToken);
     }
 
-    public async Task<bool> DeleteFilmAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteFilmAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await db.Films.FindAsync([id], cancellationToken);
         if (entity is null) return false;

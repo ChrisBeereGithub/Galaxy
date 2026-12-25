@@ -1,3 +1,3 @@
 namespace Galaxy.LocationApi.Contracts;
 
-public sealed record SeatMatrixTemplateDto(int TemplateId, string Name, string TemplateJson, DateTime UpdatedAt);
+public sealed record SeatMatrixTemplateDto(Guid TemplateId, string Name, string TemplateJson, DateTime UpdatedAt);

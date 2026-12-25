@@ -46,7 +46,6 @@ public sealed class ShowtimeDbContext(DbContextOptions<ShowtimeDbContext> option
         {
             entity.ToTable("TicketZones", Schema);
             entity.HasKey(e => e.TicketZoneId);
-            entity.Property(e => e.TicketZoneId).HasMaxLength(20).IsUnicode(false);
             entity.Property(e => e.Name).HasMaxLength(50).IsRequired();
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
@@ -55,8 +54,8 @@ public sealed class ShowtimeDbContext(DbContextOptions<ShowtimeDbContext> option
         modelBuilder.Entity<ShowtimeTicketZonePricing>(entity =>
         {
             entity.ToTable("ShowtimeTicketZonePricing", Schema);
-            entity.HasKey(e => new { e.ShowtimeId, e.TicketZoneId, e.TicketCategory }).HasName("PK_ShowtimeTicketZonePricing");
-            entity.Property(e => e.TicketZoneId).HasMaxLength(20).IsUnicode(false);
+            entity.HasKey(e => e.ShowtimeTicketZonePricingId).HasName("PK_ShowtimeTicketZonePricing");
+            entity.HasIndex(e => new { e.ShowtimeId, e.TicketZoneId, e.TicketCategory }).IsUnique();
             entity.Property(e => e.TicketCategory).HasMaxLength(20).IsUnicode(false);
             entity.Property(e => e.Price).HasColumnType("decimal(6,2)");
             entity.HasOne(e => e.Showtime).WithMany(s => s.ZonePricing).HasForeignKey(e => e.ShowtimeId)
