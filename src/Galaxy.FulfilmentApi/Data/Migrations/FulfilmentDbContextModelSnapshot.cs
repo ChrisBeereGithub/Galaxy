@@ -23,6 +23,35 @@ namespace Galaxy.FulfilmentApi.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Galaxy.FulfilmentApi.Data.Booking", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("BarcodeStubCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EmailStubCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.ToTable("Booking", "fulfilment");
+                });
+
             modelBuilder.Entity("Galaxy.FulfilmentApi.Data.Customer", b =>
                 {
                     b.Property<int>("CustomerId")

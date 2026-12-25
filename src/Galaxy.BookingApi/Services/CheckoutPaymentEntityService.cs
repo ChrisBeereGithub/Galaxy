@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Galaxy.BookingApi.Services;
 
-public sealed record CheckoutResult(int BookingId, string Status, decimal Amount, string Currency);
+public sealed record CheckoutResult(Guid BookingId, string Status, decimal Amount, string Currency);
 
-public sealed record CheckoutReadiness(int BookingId, string Status, bool ReadyToCapture, DateTime? ExpiresAt);
+public sealed record CheckoutReadiness(Guid BookingId, string Status, bool ReadyToCapture, DateTime? ExpiresAt);
 
 public sealed class CheckoutPaymentEntityService(BookingDbContext db) : ICheckoutPaymentEntityService
 {
@@ -14,7 +14,7 @@ public sealed class CheckoutPaymentEntityService(BookingDbContext db) : ICheckou
     /// <param name="bookingId">The booking associated with the payment.</param>
     /// <param name="cancellationToken">A token used to cancel the database query.</param>
     /// <returns>The payment result in GBP, or <see langword="null"/> if no payment exists.</returns>
-    public async Task<CheckoutResult?> GetAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task<CheckoutResult?> GetAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         var payment = await db.CheckoutPayments.AsNoTracking().SingleOrDefaultAsync(p => p.BookingId == bookingId, cancellationToken);
         return payment is null ? null : ToResult(payment);

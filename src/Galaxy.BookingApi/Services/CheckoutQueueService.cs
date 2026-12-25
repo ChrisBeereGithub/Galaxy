@@ -1,4 +1,3 @@
-using System.Globalization;
 using Azure.Messaging.ServiceBus;
 using Galaxy.BookingApi.Services.Interfaces;
 
@@ -10,21 +9,21 @@ public sealed class CheckoutQueueService(ServiceBusClient? serviceBus = null) : 
     private const string QueueName = "booking-checkout";
 
     /// <summary>Publishes an authorized checkout message directly to its booking session.</summary>
-    public async Task PublishAsync(int bookingId, Guid messageId, CancellationToken cancellationToken)
+    public async Task PublishAsync(Guid bookingId, Guid messageId, CancellationToken cancellationToken)
     {
         var client = GetClient();
         await using var sender = client.CreateSender(QueueName);
-        var message = new ServiceBusMessage(bookingId.ToString(CultureInfo.InvariantCulture))
+        var message = new ServiceBusMessage(bookingId.ToString("D"))
         {
             MessageId = messageId.ToString("D"),
-            SessionId = bookingId.ToString(CultureInfo.InvariantCulture),
+            SessionId = bookingId.ToString("D"),
             ContentType = "text/plain"
         };
         await sender.SendMessageAsync(message, cancellationToken);
     }
 
     /// <summary>Completes all messages for a booking after its capture has been recorded.</summary>
-    public async Task CompleteAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task CompleteAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         var client = GetClient();
         await using var receiver = await AcceptSessionAsync(client, bookingId, cancellationToken);
@@ -45,13 +44,13 @@ public sealed class CheckoutQueueService(ServiceBusClient? serviceBus = null) : 
         }
     }
 
-    private static async Task<ServiceBusSessionReceiver> AcceptSessionAsync(ServiceBusClient client, int bookingId, CancellationToken cancellationToken)
+    private static async Task<ServiceBusSessionReceiver> AcceptSessionAsync(ServiceBusClient client, Guid bookingId, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            return await client.AcceptSessionAsync(QueueName, bookingId.ToString(CultureInfo.InvariantCulture), cancellationToken: timeout.Token);
+            return await client.AcceptSessionAsync(QueueName, bookingId.ToString("D"), cancellationToken: timeout.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {

@@ -10,7 +10,7 @@ namespace Galaxy.BookingApi.Controllers;
 public sealed record SimulatedCheckoutRequest(string Outcome = "success");
 
 [ApiController]
-[Route("bookings/{bookingId:int}/checkout")]
+[Route("bookings/{bookingId:guid}/checkout")]
 public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPayment, ICheckoutDomainService domain, ICheckoutOutboxPublisherService publisher, IWebHostEnvironment environment, ILogger<CheckoutController> logger) : ControllerBase
 {
     /// <summary>Gets the current simulated checkout payment status and amount for a booking.</summary>
@@ -18,7 +18,7 @@ public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPay
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The checkout result, or 404 if no payment exists or the application is not in Development.</returns>
     [HttpGet]
-    public async Task<ActionResult<CheckoutResult>> Get(int bookingId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CheckoutResult>> Get(Guid bookingId, CancellationToken cancellationToken)
     {
         if (!environment.IsDevelopment()) return NotFound();
         var result = await checkoutPayment.GetAsync(bookingId, cancellationToken);
@@ -35,7 +35,7 @@ public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPay
     /// </returns>
     /// <remarks>Authorization does not capture payment. Queue publication is attempted immediately and retried in the background if needed.</remarks>
     [HttpPost]
-    public async Task<ActionResult<CheckoutResult>> Authorize(int bookingId, SimulatedCheckoutRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CheckoutResult>> Authorize(Guid bookingId, SimulatedCheckoutRequest request, CancellationToken cancellationToken)
     {
         if (!environment.IsDevelopment()) return NotFound();
         if (request.Outcome is not ("success" or "authorization_declined"))
@@ -68,7 +68,7 @@ public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPay
     /// point-in-time result and does not guarantee that the reservation will remain valid during capture.
     /// </remarks>
     [HttpGet("readiness")]
-    public async Task<ActionResult<CheckoutReadiness>> GetReadiness(int bookingId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CheckoutReadiness>> GetReadiness(Guid bookingId, CancellationToken cancellationToken)
     {
         if (!environment.IsDevelopment()) return NotFound();
         var result = await domain.GetReadinessAsync(bookingId, cancellationToken);
@@ -86,7 +86,7 @@ public sealed class CheckoutController(ICheckoutPaymentEntityService checkoutPay
     /// the existing captured or review result. This simulation does not authenticate or verify a payment provider webhook.
     /// </remarks>
     [HttpPost("capture-confirmation")]
-    public async Task<ActionResult<CheckoutResult>> ConfirmCapture(int bookingId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CheckoutResult>> ConfirmCapture(Guid bookingId, CancellationToken cancellationToken)
     {
         if (!environment.IsDevelopment()) return NotFound();
         try

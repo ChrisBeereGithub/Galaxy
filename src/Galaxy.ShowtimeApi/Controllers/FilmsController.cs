@@ -21,7 +21,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("films")]
-public sealed class FilmsController(IShowtimeService service)
+public sealed class FilmsController(IFilmEntityService service)
     : ControllerBase, IRestController<int, FilmDto, FilmFilter, FilmRequest, FilmRequest, FilmPatch>
 {
     [HttpGet]

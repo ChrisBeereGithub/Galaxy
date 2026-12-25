@@ -2,7 +2,7 @@ namespace Galaxy.BookingApi.Data;
 
 public sealed class CheckoutPayment
 {
-    public int BookingId { get; set; }
+    public Guid BookingId { get; set; }
     public Guid MessageId { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal Amount { get; set; }

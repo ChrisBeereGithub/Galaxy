@@ -2,7 +2,7 @@ namespace Galaxy.BookingApi.Data;
 
 public sealed class Booking
 {
-    public int BookingId { get; set; }
+    public Guid BookingId { get; set; } = Guid.NewGuid();
     public string BookingReference { get; set; } = string.Empty;
     public int CustomerId { get; set; }
     public int ShowtimeId { get; set; }

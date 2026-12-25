@@ -2,7 +2,7 @@ namespace Galaxy.BookingApi.Data;
 
 public sealed class ReservationSeat
 {
-    public int BookingId { get; set; }
+    public Guid BookingId { get; set; }
     public string SeatId { get; set; } = string.Empty;
     public string TicketCategory { get; set; } = string.Empty;
     public decimal Price { get; set; }

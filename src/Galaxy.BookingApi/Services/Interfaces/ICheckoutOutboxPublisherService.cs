@@ -4,5 +4,5 @@ public interface ICheckoutOutboxPublisherService
 {
     Task PublishDueAsync(CancellationToken cancellationToken);
 
-    Task PublishAsync(int bookingId, CancellationToken cancellationToken);
+    Task PublishAsync(Guid bookingId, CancellationToken cancellationToken);
 }

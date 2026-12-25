@@ -4,5 +4,5 @@ namespace Galaxy.BookingApi.Checkout.Interfaces;
 
 public interface ICheckoutPaymentEntityService
 {
-    Task<CheckoutResult?> GetAsync(int bookingId, CancellationToken cancellationToken);
+    Task<CheckoutResult?> GetAsync(Guid bookingId, CancellationToken cancellationToken);
 }

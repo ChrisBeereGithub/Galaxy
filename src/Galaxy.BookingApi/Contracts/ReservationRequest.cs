@@ -61,7 +61,7 @@ public sealed class ReservationSeatRequest
 }
 
 public sealed record ReservationResponse(
-    int BookingId, string BookingReference, int CustomerId, int ShowtimeId, string Status,
+    Guid BookingId, string BookingReference, int CustomerId, int ShowtimeId, string Status,
     decimal TotalAmount, DateTime ExpiresAt, DateTime CreatedAt, IReadOnlyList<ReservationSeatResponse> Seats);
 
 public sealed record ReservationSeatResponse(string SeatId, string TicketCategory, decimal Price, string Status);

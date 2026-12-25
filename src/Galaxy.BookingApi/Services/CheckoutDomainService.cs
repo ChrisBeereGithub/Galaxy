@@ -1,8 +1,10 @@
 using System.Data;
+using System.Text.Json;
 using Galaxy.BookingApi.Checkout.Interfaces;
 using Galaxy.BookingApi.Constants;
 using Galaxy.BookingApi.Data;
 using Galaxy.BookingApi.Services.Interfaces;
+using Galaxy.ServiceDefaults.Events;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +17,7 @@ public sealed class CheckoutDomainService(
     ICheckoutQueueService queue,
     ICheckoutFulfillmentPolicyService fulfillment) : ICheckoutDomainService
 {
-    public async Task<(CheckoutResult? Result, string? Error)> AuthorizeAsync(int bookingId, string outcome, CancellationToken cancellationToken)
+    public async Task<(CheckoutResult? Result, string? Error)> AuthorizeAsync(Guid bookingId, string outcome, CancellationToken cancellationToken)
     {
         (CheckoutResult? Result, string? Error) authorization;
         for (var attempt = 0; ; attempt++)
@@ -36,7 +38,7 @@ public sealed class CheckoutDomainService(
         return authorization;
     }
 
-    public async Task<CheckoutReadiness?> GetReadinessAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task<CheckoutReadiness?> GetReadinessAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var reservation = await db.Reservations.AsNoTracking().SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
@@ -53,7 +55,7 @@ public sealed class CheckoutDomainService(
         return new CheckoutReadiness(bookingId, payment.Status, ready, booking.ExpiresAt);
     }
 
-    public async Task<(CheckoutResult? Result, string? Error)> ConfirmCaptureAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task<(CheckoutResult? Result, string? Error)> ConfirmCaptureAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -76,7 +78,7 @@ public sealed class CheckoutDomainService(
         }
     }
 
-    private async Task<(CheckoutResult? Result, string? Error)> AuthorizeOnceAsync(int bookingId, string outcome, CancellationToken cancellationToken)
+    private async Task<(CheckoutResult? Result, string? Error)> AuthorizeOnceAsync(Guid bookingId, string outcome, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var reservation = await db.Reservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
@@ -119,7 +121,7 @@ public sealed class CheckoutDomainService(
         return (ToResult(payment), null);
     }
 
-    private async Task<(CheckoutResult? Result, string? Error)> ConfirmCaptureOnceAsync(int bookingId, CancellationToken cancellationToken)
+    private async Task<(CheckoutResult? Result, string? Error)> ConfirmCaptureOnceAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var reservation = await db.Reservations.SingleOrDefaultAsync(r => r.BookingId == bookingId, cancellationToken);
@@ -139,6 +141,20 @@ public sealed class CheckoutDomainService(
                 payment.Status = PaymentStatus.Captured;
                 booking.Status = BookingStatus.Confirmed;
                 foreach (var seat in booking.SeatBookings) seat.Status = SeatStatus.Confirmed;
+
+                var now = DateTime.UtcNow;
+                var draft = new CapturedBookingDraft(Guid.NewGuid(), payment.MessageId, booking.BookingId, booking.BookingReference,
+                    booking.CustomerId, booking.ShowtimeId, now, DateTime.SpecifyKind(booking.CreatedAt, DateTimeKind.Utc), payment.Amount,
+                    booking.SeatBookings.OrderBy(s => s.SeatId)
+                        .Select(s => new PaymentCapturedSeat(s.SeatId, s.TicketCategory, s.PricePaid)).ToList());
+                db.PaymentCapturedOutboxMessages.Add(new PaymentCapturedOutboxMessage
+                {
+                    EventId = draft.EventId,
+                    BookingId = bookingId,
+                    Payload = JsonSerializer.Serialize(draft),
+                    CreatedAt = now,
+                    NextAttemptAt = now
+                });
             }
             else
             {
@@ -151,7 +167,7 @@ public sealed class CheckoutDomainService(
         return (ToResult(payment), null);
     }
 
-    private async Task CompleteQueueAsync(int bookingId, CancellationToken cancellationToken)
+    private async Task CompleteQueueAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var payment = await db.CheckoutPayments.FromSqlInterpolated(

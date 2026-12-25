@@ -21,7 +21,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("ticket-zones")]
-public sealed class TicketZonesController(IShowtimeService service)
+public sealed class TicketZonesController(ITicketZoneEntityService service)
     : ControllerBase, IRestController<string, TicketZoneDto, TicketZoneFilter, TicketZoneCreateRequest, TicketZoneRequest, TicketZonePatch>
 {
     [HttpGet]

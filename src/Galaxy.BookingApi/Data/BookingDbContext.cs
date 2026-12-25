@@ -12,6 +12,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     public DbSet<ReservationSeat> ReservationSeats => Set<ReservationSeat>();
     public DbSet<CheckoutPayment> CheckoutPayments => Set<CheckoutPayment>();
     public DbSet<CheckoutOutboxMessage> CheckoutOutboxMessages => Set<CheckoutOutboxMessage>();
+    public DbSet<PaymentCapturedOutboxMessage> PaymentCapturedOutboxMessages => Set<PaymentCapturedOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +75,16 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             entity.Property(e => e.LastError).HasMaxLength(100);
             entity.HasIndex(e => new { e.Status, e.NextAttemptAt });
             entity.HasOne<CheckoutPayment>().WithOne().HasForeignKey<CheckoutOutboxMessage>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<PaymentCapturedOutboxMessage>(entity =>
+        {
+            entity.ToTable("PaymentCapturedOutboxMessages", Schema);
+            entity.HasKey(e => e.EventId);
+            entity.HasIndex(e => e.BookingId).IsUnique();
+            entity.HasIndex(e => new { e.PublishedAt, e.NextAttemptAt });
+            entity.Property(e => e.Payload).IsRequired();
+            entity.Property(e => e.LastError).HasMaxLength(100);
+            entity.HasOne<CheckoutPayment>().WithOne().HasForeignKey<PaymentCapturedOutboxMessage>(e => e.BookingId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

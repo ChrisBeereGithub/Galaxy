@@ -7,7 +7,7 @@ namespace Galaxy.BookingApi.Services;
 
 public sealed class CheckoutFulfillmentPolicyService(BookingDbContext db) : ICheckoutFulfillmentPolicyService
 {
-    public async Task<bool> IsOutboxEligibleAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task<bool> IsOutboxEligibleAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         var payment = await db.CheckoutPayments.AsNoTracking()
             .SingleAsync(p => p.BookingId == bookingId, cancellationToken);

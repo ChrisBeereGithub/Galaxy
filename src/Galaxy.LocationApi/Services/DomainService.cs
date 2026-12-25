@@ -3,7 +3,9 @@ using Galaxy.ServiceDefaults.Reads;
 
 namespace Galaxy.LocationApi.Services;
 
-// Location schema domain operations
+/// <summary>
+/// Location schema domain wide operations.
+/// </summary>
 public sealed class DomainService() : IDomainService
 {
    

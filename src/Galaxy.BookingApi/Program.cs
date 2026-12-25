@@ -6,6 +6,7 @@ using Galaxy.BookingApi.Reservations.Interfaces;
 using Galaxy.BookingApi.Services;
 using Galaxy.BookingApi.Services.Interfaces;
 using Galaxy.ServiceDefaults;
+using Galaxy.ServiceDefaults.Events;
 using Microsoft.AspNetCore.Diagnostics;
 
 // RunAsync invokes the builder callback first, then registers BookingDbContext with AddDbContext
@@ -44,5 +45,16 @@ await GalaxyService.RunAsync<BookingDbContext>(args, "BookingApi", BookingDbCont
     if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("sbemulatorns")))
     {
         builder.AddAzureServiceBusClient("sbemulatorns");
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Services.AddHttpClient();
+            builder.Services.AddScoped<CapturedBookingEnricher>();
+            builder.Services.AddScoped<PaymentCapturedOutboxPublisher>();
+            builder.Services.AddHostedService<PaymentCapturedOutboxHostedService>();
+        }
+    }
+    else if (builder.Environment.IsDevelopment())
+    {
+        builder.Services.AddHostedService<MissingServiceBusWarning>();
     }
 });

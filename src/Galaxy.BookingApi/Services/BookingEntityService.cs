@@ -34,7 +34,7 @@ public sealed class BookingEntityService(BookingDbContext db) : IBookingEntitySe
     /// <param name="ids">The identifiers to look up; duplicate identifiers are ignored.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>Existing bookings ordered by booking identifier; identifiers not found are omitted.</returns>
-    public async Task<IReadOnlyList<BookingDto>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BookingDto>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var keys = ids.Distinct().ToList();
         return await db.Bookings.AsNoTracking().Where(b => keys.Contains(b.BookingId))
@@ -45,7 +45,7 @@ public sealed class BookingEntityService(BookingDbContext db) : IBookingEntitySe
     /// <param name="id">The booking identifier.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The booking, or <see langword="null"/> if it does not exist.</returns>
-    public Task<BookingDto?> GetAsync(int id, CancellationToken cancellationToken) =>
+    public Task<BookingDto?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         db.Bookings.AsNoTracking().Where(b => b.BookingId == id).Select(Projection).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>Creates a booking header without creating a reservation or seat bookings.</summary>
@@ -67,7 +67,7 @@ public sealed class BookingEntityService(BookingDbContext db) : IBookingEntitySe
     /// <param name="request">The replacement header values; seat bookings are not changed.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The updated booking, or <see langword="null"/> if it does not exist.</returns>
-    public async Task<BookingDto?> UpdateAsync(int id, BookingRequest request, CancellationToken cancellationToken)
+    public async Task<BookingDto?> UpdateAsync(Guid id, BookingRequest request, CancellationToken cancellationToken)
     {
         var booking = await db.Bookings.FindAsync([id], cancellationToken);
         if (booking is null) return null;
@@ -81,7 +81,7 @@ public sealed class BookingEntityService(BookingDbContext db) : IBookingEntitySe
     /// <param name="patch">The header fields to change; omitted or null fields remain unchanged, including expiry.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns>The updated booking, or <see langword="null"/> if it does not exist.</returns>
-    public async Task<BookingDto?> PatchAsync(int id, BookingPatch patch, CancellationToken cancellationToken)
+    public async Task<BookingDto?> PatchAsync(Guid id, BookingPatch patch, CancellationToken cancellationToken)
     {
         var booking = await db.Bookings.FindAsync([id], cancellationToken);
         if (booking is null) return null;
@@ -94,7 +94,7 @@ public sealed class BookingEntityService(BookingDbContext db) : IBookingEntitySe
     /// <param name="id">The booking identifier.</param>
     /// <param name="cancellationToken">A token used to cancel the operation.</param>
     /// <returns><see langword="true"/> if the booking was deleted; otherwise, <see langword="false"/>.</returns>
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var booking = await db.Bookings.FindAsync([id], cancellationToken);
         if (booking is null) return false;

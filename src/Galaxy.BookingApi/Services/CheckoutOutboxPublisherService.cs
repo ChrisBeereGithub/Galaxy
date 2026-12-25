@@ -31,7 +31,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
     }
 
     /// <summary>Attempts to publish a due checkout, coordinating with other publishers through its lease.</summary>
-    public async Task PublishAsync(int bookingId, CancellationToken cancellationToken)
+    public async Task PublishAsync(Guid bookingId, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var leaseId = Guid.NewGuid();
@@ -75,10 +75,10 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
         await MarkPublishedAsync(bookingId, leaseId, cancellationToken);
     }
 
-    private Task<bool> IsEligibleAsync(int bookingId, CancellationToken cancellationToken) =>
+    private Task<bool> IsEligibleAsync(Guid bookingId, CancellationToken cancellationToken) =>
         fulfillment.IsOutboxEligibleAsync(bookingId, cancellationToken);
 
-    private async Task CancelAsync(int bookingId, Guid leaseId, CancellationToken cancellationToken)
+    private async Task CancelAsync(Guid bookingId, Guid leaseId, CancellationToken cancellationToken)
     {
         var updated = await db.Set<CheckoutOutboxMessage>().Where(m => m.BookingId == bookingId && m.Status == CheckoutOutboxStatus.Pending && m.LeaseId == leaseId)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, CheckoutOutboxStatus.Cancelled).SetProperty(m => m.LeaseId, (Guid?)null).SetProperty(m => m.LeaseUntil, (DateTime?)null), cancellationToken);
@@ -95,7 +95,7 @@ public sealed class CheckoutOutboxPublisherService(BookingDbContext db, ICheckou
                 .SetProperty(m => m.LastError, error).SetProperty(m => m.LeaseId, (Guid?)null).SetProperty(m => m.LeaseUntil, (DateTime?)null), cancellationToken);
     }
 
-    private async Task MarkPublishedAsync(int bookingId, Guid leaseId, CancellationToken cancellationToken)
+    private async Task MarkPublishedAsync(Guid bookingId, Guid leaseId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var message = await db.Set<CheckoutOutboxMessage>().SingleOrDefaultAsync(m => m.BookingId == bookingId && m.Status == CheckoutOutboxStatus.Pending && m.LeaseId == leaseId, cancellationToken);

@@ -22,7 +22,7 @@ namespace Galaxy.ShowtimeApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("showtimes")]
-public sealed class ShowtimesController(IShowtimeService service)
+public sealed class ShowtimesController(IShowtimeEntityService service)
     : ControllerBase, IRestController<int, ShowtimeDto, ShowtimeFilter, ShowtimeRequest, ShowtimeRequest, ShowtimePatch>
 {
     [HttpGet]

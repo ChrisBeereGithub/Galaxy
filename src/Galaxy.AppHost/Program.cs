@@ -8,6 +8,8 @@ var bookingServiceBus = builder.AddAzureServiceBus("sbemulatorns")
     .RunAsEmulator(emulator => emulator.WithLifetime(ContainerLifetime.Persistent));
 bookingServiceBus.AddServiceBusQueue("booking-checkout")
     .WithProperties(queue => queue.RequiresSession = true);
+var paymentCapturedTopic = bookingServiceBus.AddServiceBusTopic("payment-captured");
+paymentCapturedTopic.AddServiceBusSubscription("fulfilment");
 
 var location = builder.AddProject<Projects.Galaxy_LocationApi>("location-api")
     .WithReference(locationDatabase, connectionName: "Galaxy")
@@ -22,7 +24,13 @@ var showtime = builder.AddProject<Projects.Galaxy_ShowtimeApi>("showtime-api")
     .WithUrlForEndpoint("http", url => url.Url = "/swagger");
 var fulfilment = builder.AddProject<Projects.Galaxy_FulfilmentApi>("fulfilment-api")
     .WithReference(customerDatabase, connectionName: "Galaxy")
+    .WithReference(bookingServiceBus)
+    .WaitFor(bookingServiceBus)
     .WithUrlForEndpoint("http", url => url.Url = "/swagger");
+
+booking.WithEnvironment("Services__LocationApi", location.GetEndpoint("http"))
+    .WithEnvironment("Services__ShowtimeApi", showtime.GetEndpoint("http"))
+    .WithEnvironment("Services__FulfilmentApi", fulfilment.GetEndpoint("http"));
 
 var bff = builder.AddJavaScriptApp("bff", "../../apps/bff")
     .WithHttpEndpoint(env: "PORT")

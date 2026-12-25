@@ -8,6 +8,7 @@ public sealed class FulfilmentDbContext(DbContextOptions<FulfilmentDbContext> op
     public const string MigrationHistorySchema = Schema;
 
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,14 @@ public sealed class FulfilmentDbContext(DbContextOptions<FulfilmentDbContext> op
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
             entity.Property(e => e.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("sysutcdatetime()").ValueGeneratedOnAdd();
             entity.HasIndex(e => e.NormalizedEmail).IsUnique().HasDatabaseName("UQ_Customers_NormalizedEmail");
+        });
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.ToTable("Booking", Schema);
+            entity.HasKey(e => e.BookingId);
+            entity.Property(e => e.BookingId).ValueGeneratedNever();
+            entity.HasIndex(e => e.EventId).IsUnique();
+            entity.Property(e => e.Payload).IsRequired();
         });
     }
 }

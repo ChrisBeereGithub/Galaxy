@@ -25,11 +25,9 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.Booking", b =>
                 {
-                    b.Property<int>("BookingId")
+                    b.Property<Guid>("BookingId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BookingId"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("BookingReference")
                         .IsRequired()
@@ -78,8 +76,8 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutOutboxMessage", b =>
                 {
-                    b.Property<int>("BookingId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("AttemptCount")
                         .HasColumnType("int");
@@ -121,8 +119,8 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.CheckoutPayment", b =>
                 {
-                    b.Property<int>("BookingId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(8,2)");
@@ -156,10 +154,58 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.ToTable("CheckoutPayments", "booking");
                 });
 
+            modelBuilder.Entity("Galaxy.BookingApi.Data.PaymentCapturedOutboxMessage", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsEnriched")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("PublishedAt", "NextAttemptAt");
+
+                    b.ToTable("PaymentCapturedOutboxMessages", "booking");
+                });
+
             modelBuilder.Entity("Galaxy.BookingApi.Data.Reservation", b =>
                 {
-                    b.Property<int>("BookingId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(8,2)");
@@ -177,8 +223,8 @@ namespace Galaxy.BookingApi.Data.Migrations
 
             modelBuilder.Entity("Galaxy.BookingApi.Data.ReservationSeat", b =>
                 {
-                    b.Property<int>("BookingId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SeatId")
                         .HasMaxLength(10)
@@ -209,8 +255,8 @@ namespace Galaxy.BookingApi.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
-                    b.Property<int>("BookingId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("PricePaid")
                         .HasColumnType("decimal(6,2)");
@@ -250,6 +296,15 @@ namespace Galaxy.BookingApi.Data.Migrations
                     b.HasOne("Galaxy.BookingApi.Data.Reservation", null)
                         .WithOne()
                         .HasForeignKey("Galaxy.BookingApi.Data.CheckoutPayment", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Galaxy.BookingApi.Data.PaymentCapturedOutboxMessage", b =>
+                {
+                    b.HasOne("Galaxy.BookingApi.Data.CheckoutPayment", null)
+                        .WithOne()
+                        .HasForeignKey("Galaxy.BookingApi.Data.PaymentCapturedOutboxMessage", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

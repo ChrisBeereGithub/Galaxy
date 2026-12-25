@@ -2,7 +2,7 @@ namespace Galaxy.BookingApi.Services.Interfaces;
 
 public interface ICheckoutQueueService
 {
-    Task PublishAsync(int bookingId, Guid messageId, CancellationToken cancellationToken);
+    Task PublishAsync(Guid bookingId, Guid messageId, CancellationToken cancellationToken);
 
-    Task CompleteAsync(int bookingId, CancellationToken cancellationToken);
+    Task CompleteAsync(Guid bookingId, CancellationToken cancellationToken);
 }

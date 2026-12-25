@@ -4,7 +4,7 @@ namespace Galaxy.BookingApi.Data;
 
 public sealed class CheckoutOutboxMessage
 {
-    public int BookingId { get; set; }
+    public Guid BookingId { get; set; }
     public Guid MessageId { get; set; }
     public string Status { get; set; } = CheckoutOutboxStatus.Pending;
     public DateTime CreatedAt { get; set; }
