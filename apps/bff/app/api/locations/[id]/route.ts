@@ -1,5 +1,5 @@
-import { HTTP_STATUS } from '@/lib/constants';
-import { getServiceJson } from "../../../lib/service-client";
+import { HTTP_STATUS } from '@/bff/app/lib/constants';
+import { getServiceJson } from '@/bff/app/lib/service-client';
 
 export const dynamic = 'force-dynamic';
 

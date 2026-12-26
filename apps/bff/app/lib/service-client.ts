@@ -2,7 +2,7 @@ import {
   HTTP_STATUS,
   SERVICE_REQUEST_TIMEOUT_MS,
   TIMEOUT_ERROR,
-} from '@/lib/constants';
+} from '@/bff/app/lib/constants';
 
 type GetServiceJsonOptions = {
   baseUrl: string | undefined;

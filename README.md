@@ -29,6 +29,16 @@ Sanity Studio and the separate example web app use Sanity Content Lake directly 
 
 The local gateway is a YARP reverse proxy, **not** Azure API Management (APIM). An APIM self-hosted gateway requires an Azure APIM instance. No Azure resources, APIM policies, authentication, authorization, TLS termination, or production deployment are provisioned here. The Vite proxy is for local development only; production hosting must provide same-origin `/api` routing to APIM. Do not expose this development configuration publicly.
 
+### TypeScript aliases
+
+The BFF and `apps/shared` extend `apps/tsconfig.base.json`, where `@/` points to `apps`. Modules can use paths such as `@/shared/domain-models/location/cinema.types` and `@/bff/app/lib/constants`. Other consumers must configure the same alias in their TypeScript configuration and bundler when importing shared modules. TypeScript paths alone do not rewrite runtime imports. The Sanity projects retain their own configurations and aliases.
+
+### Location API TypeScript contracts
+
+The manually maintained Location API types live in `apps/shared/domain-models/location`; each module colocates its model with the related request, response, patch and filter types. The C# contracts in `src/Galaxy.LocationApi/Contracts` are the source of truth: update and review the TypeScript types when those contracts or JSON serialization settings change. The shared `PagedResult` mirrors the service's paged response.
+
+Run `npm test --prefix apps\bff` to type-check the models and run the BFF tests. These checks do not automatically detect C# contract drift, validate JSON at runtime, or encode all C# validation rules.
+
 ## Prerequisites
 
 - .NET 10 SDK or a newer SDK that can target .NET 10; .NET 10 runtime.
