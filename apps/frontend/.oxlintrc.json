@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off"
+  },
+  "ignorePatterns": ["src/routeTree.gen.ts"],
+  "rules": {
+    "typescript/explicit-function-return-type": ["error", {
+      "allowDirectConstAssertionInArrowFunctions": false,
+      "allowHigherOrderFunctions": false,
+      "allowTypedFunctionExpressions": false
+    }]
+  }
+}

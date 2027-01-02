@@ -1,0 +1,61 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme static {
+  --color-surface-primary: #0a0a0c;
+  --color-surface-secondary: #16161a;
+  --color-surface-interactive: #242429;
+  --color-outline-subtle: #3e3e46;
+  --color-accent-pink: #ff2e93;
+  --color-accent-green: #22c55e;
+  --color-content-primary: #ffffff;
+  --color-content-secondary: #9ca3af;
+}
+
+@layer base {
+  :root {
+    font-family: system-ui, sans-serif;
+    color: var(--color-content-primary);
+    background: var(--color-surface-primary);
+  }
+
+  li {
+    margin: 0.75rem 0;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+      sans-serif;
+    background-color: var(--color-surface-primary);
+    color: var(--color-content-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (width > 1024px) {
+    body {
+      zoom: 1.3;
+    }
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,95 @@
+Microservice HTTP routes
+
+These paths are relative to each microservice's base URL. The AppHost
+supplies the frontend's Vite environment variables shown below. Resource routes require /v1; unversioned resource routes
+are not available. /status is an unversioned operational endpoint. Other
+versions are not implemented.
+
+{id} identifies a resource. {bookingId} must be a GUID. The batch endpoints
+retrieve resources by a JSON array of IDs; POST on a collection creates a
+resource unless otherwise noted.
+
+Location API (VITE_LOCATION_API_URL)
+
+GET     /status
+GET     /v1/locations
+POST    /v1/locations
+POST    /v1/locations/batch
+GET     /v1/locations/{id}
+PUT     /v1/locations/{id}
+DELETE  /v1/locations/{id}
+GET     /v1/cinemas
+POST    /v1/cinemas
+POST    /v1/cinemas/search
+POST    /v1/cinemas/batch
+GET     /v1/cinemas/{id}
+PUT     /v1/cinemas/{id}
+DELETE  /v1/cinemas/{id}
+GET     /v1/screens
+POST    /v1/screens
+POST    /v1/screens/batch
+GET     /v1/screens/{id}
+PUT     /v1/screens/{id}
+DELETE  /v1/screens/{id}
+GET     /v1/seat-matrix-templates
+POST    /v1/seat-matrix-templates
+POST    /v1/seat-matrix-templates/batch
+GET     /v1/seat-matrix-templates/{id}
+PUT     /v1/seat-matrix-templates/{id}
+DELETE  /v1/seat-matrix-templates/{id}
+
+Showtime API (VITE_SHOWTIME_API_URL)
+
+GET     /status
+GET     /v1/films
+POST    /v1/films
+POST    /v1/films/batch
+GET     /v1/films/{id}
+PUT     /v1/films/{id}
+DELETE  /v1/films/{id}
+GET     /v1/showtimes
+POST    /v1/showtimes
+POST    /v1/showtimes/batch
+GET     /v1/showtimes/{id}
+PUT     /v1/showtimes/{id}
+DELETE  /v1/showtimes/{id}
+GET     /v1/ticket-zones
+POST    /v1/ticket-zones
+POST    /v1/ticket-zones/batch
+GET     /v1/ticket-zones/{id}
+PUT     /v1/ticket-zones/{id}
+DELETE  /v1/ticket-zones/{id}
+
+Booking API (VITE_BOOKING_API_URL)
+
+GET     /status
+GET     /v1/bookings
+POST    /v1/bookings/batch
+GET     /v1/bookings/{id}
+PUT     /v1/bookings/{id}
+DELETE  /v1/bookings/{id}
+POST    /v1/reservations
+GET     /v1/bookings/{bookingId}/checkout
+POST    /v1/bookings/{bookingId}/checkout
+GET     /v1/bookings/{bookingId}/checkout/readiness
+POST    /v1/bookings/{bookingId}/checkout/capture-confirmation
+
+The reservation and checkout routes are Development-only and return 404
+outside Development. Checkout simulates payments.
+
+Fulfilment API (VITE_FULFILMENT_API_URL)
+
+GET     /status
+GET     /v1/customers
+POST    /v1/customers
+POST    /v1/customers/batch
+GET     /v1/customers/{id}
+PUT     /v1/customers/{id}
+DELETE  /v1/customers/{id}
+POST    /v1/fulfilment/email
+
+The email route is Development-only and returns 404 outside Development.
+
+In Development, each microservice also provides Swagger UI at /swagger and
+its OpenAPI document at /swagger/v1/swagger.json.
+
